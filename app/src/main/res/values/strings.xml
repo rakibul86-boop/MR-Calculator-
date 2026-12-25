@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">MR Calculator</string>
+    <string name="nav_calc">Calc</string>
+    <string name="nav_scientific">Sci</string>
+    <string name="nav_converter">Convert</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_more">More</string>
+    <string name="vault_title">Secure File Vault</string>
+    <string name="file_manager_title">File Manager</string>
+    <string name="history_title">Calculation History</string>
+    <string name="settings_title">Settings</string>
+    <string name="liquid_glass_mode">Liquid Glass Mode</string>
+    <string name="error_division_by_zero">Cannot divide by zero</string>
+    <string name="error_invalid_expression">Invalid expression</string>
+    <string name="vault_recovery_warning">MR Calculator encrypts your files locally with AES-256-GCM. Neither passwords nor files are ever uploaded. If you lose BOTH your password and recovery code, your encrypted files cannot be recovered.</string>
+</resources>
