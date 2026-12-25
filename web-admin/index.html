@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>MR Calculator V2 — Admin Control System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- Auth Gate (No Public Registration) -->
+  <main id="authView" class="auth-wrapper">
+    <div class="glass-card auth-card">
+      <div class="brand-row">
+        <div class="brand-mark">MR</div>
+        <div>
+          <h1 class="auth-title">MR Calculator Admin</h1>
+          <p class="auth-subtitle">Private Remote Control Console · V2.0</p>
+        </div>
+        <button id="authThemeBtn" class="icon-btn" type="button" title="Toggle Light/Dark Mode" style="margin-left:auto">☾</button>
+      </div>
+
+      <div id="authNotice" class="alert alert-info">
+        Private administrator access only. Public registration is disabled.
+      </div>
+      <div id="authError" class="alert alert-error hidden"></div>
+      <div id="authSuccess" class="alert alert-success hidden"></div>
+
+      <form id="loginForm" autocomplete="on">
+        <div class="field">
+          <label for="loginEmail">Administrator Email</label>
+          <input id="loginEmail" type="email" required value="rakibul866988747@gmail.com" autocomplete="username" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" required minlength="6" placeholder="Enter your Firebase Auth password" autocomplete="current-password" />
+        </div>
+        <button id="loginSubmitBtn" class="btn btn-primary btn-full" type="submit">Sign In with Email &amp; Password</button>
+      </form>
+
+      <div class="divider">or</div>
+
+      <button id="googleSignInBtn" class="btn btn-secondary btn-full" type="button">
+        Continue with Google Admin Account
+      </button>
+
+      <div class="toolbar" style="margin-top:14px">
+        <button id="forgotPwdBtn" class="btn btn-ghost btn-sm" type="button">Forgot password?</button>
+        <button id="openFbSetupBtn" class="btn btn-ghost btn-sm" type="button">Firebase Connection</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Main Dashboard Shell -->
+  <div id="dashboardView" class="app-shell hidden">
+    <div id="sidebarBackdrop" class="sidebar-backdrop"></div>
+    <aside id="sidebar" class="sidebar" aria-label="Dashboard sections">
+      <div class="brand-row" style="margin-bottom:8px; padding:0 4px">
+        <div class="brand-mark sm">MR</div>
+        <div>
+          <strong style="font-size:0.95rem">MR Calculator</strong>
+          <div class="auth-subtitle">Web Admin V2</div>
+        </div>
+      </div>
+      <nav id="navList" class="nav-list"></nav>
+      <div style="border-top:1px solid var(--stroke-subtle); padding-top:10px; display:flex; flex-direction:column; gap:8px">
+        <div class="field-hint mono" id="sidebarAdminEmail" style="padding:0 6px; word-break:break-all"></div>
+        <button id="logoutBtn" class="btn btn-danger btn-sm btn-full" type="button">Sign Out</button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="menuToggleBtn" class="icon-btn menu-toggle" type="button" aria-label="Open navigation">☰</button>
+          <h2 id="pageTitle" class="page-title">Dashboard Overview</h2>
+          <span id="statusBadge" class="badge badge-green">Synced</span>
+        </div>
+        <div class="topbar-right">
+          <span id="versionBadge" class="badge badge-violet mono">Config v—</span>
+          <button id="refreshAllBtn" class="btn btn-secondary btn-sm" type="button">Refresh</button>
+          <button id="themeToggleBtn" class="icon-btn" type="button" title="Toggle Light/Dark Mode">☾</button>
+          <button id="publishTopBtn" class="btn btn-primary btn-sm" type="button">Publish Changes</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="dirtyBanner" class="alert alert-warning hidden">
+          You have unpublished edits. Click <strong>Publish Changes</strong> to sync them to MR Calculator devices.
+        </div>
+
+        <!-- 1. Dashboard Overview -->
+        <section data-section="overview" class="section-panel">
+          <div class="grid-4">
+            <div class="glass-card stat-card"><h3>Config Version</h3><div class="stat-value" id="statConfigVer">—</div></div>
+            <div class="glass-card stat-card"><h3>Latest App Version</h3><div class="stat-value" id="statAppVer">—</div></div>
+            <div class="glass-card stat-card"><h3>Active Modules</h3><div class="stat-value" id="statActiveModules">—</div></div>
+            <div class="glass-card stat-card"><h3>Licenses Published</h3><div class="stat-value" id="statLicensesCount">0</div></div>
+          </div>
+          <div class="grid-2">
+            <div class="glass-card">
+              <h3 style="margin-top:0">System Health &amp; Controls</h3>
+              <div id="overviewSummary" style="display:flex; flex-direction:column; gap:8px; font-size:0.9rem"></div>
+            </div>
+            <div class="glass-card">
+              <h3 style="margin-top:0">Safety Boundaries</h3>
+              <ul style="margin:0; padding-left:18px; color:var(--text-secondary); font-size:0.88rem; line-height:1.6">
+                <li>Remote config updates only metadata, policies, announcements, and optional feature visibility.</li>
+                <li>No arbitrary code execution or silent security bypasses are allowed.</li>
+                <li>User File Vault contents stay strictly encrypted on-device and are never uploaded here.</li>
+                <li>All calculator features continue working offline using the last cached configuration.</li>
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. App Information -->
+        <section data-section="app_info" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">App Information</h3>
+            <div class="field"><label for="f_appDescription">App Description</label><textarea id="f_appDescription" maxlength="1000"></textarea></div>
+            <div class="grid-2">
+              <div class="field"><label for="f_developerName">Developer Name</label><input id="f_developerName" maxlength="120" /></div>
+              <div class="field"><label for="f_copyrightText">Copyright Notice</label><input id="f_copyrightText" maxlength="200" /></div>
+            </div>
+            <div class="field"><label for="f_developerInfo">Developer Information</label><textarea id="f_developerInfo" maxlength="500"></textarea></div>
+            <div class="field"><label for="f_aboutContent">Extended About App Content</label><textarea id="f_aboutContent" maxlength="2000"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 3. App Branding -->
+        <section data-section="branding" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">App Branding &amp; Defaults</h3>
+            <div class="grid-2">
+              <div class="field"><label for="f_displayAppName">Interface Display Name</label><input id="f_displayAppName" maxlength="60" /></div>
+              <div class="field"><label for="f_brandingTagline">Tagline</label><input id="f_brandingTagline" maxlength="120" /></div>
+            </div>
+            <div class="field">
+              <label for="f_defaultThemeMode">Default Theme Mode (Fallback Suggestion)</label>
+              <select id="f_defaultThemeMode">
+                <option value="LIGHT">Light (White Liquid Glass)</option>
+                <option value="DARK">Dark</option>
+                <option value="SYSTEM">System Default</option>
+              </select>
+              <span class="field-hint">Users can always override their local theme inside Settings unless theme options are hidden.</span>
+            </div>
+            <div class="preview-card">
+              <div style="font-size:0.78rem; font-weight:700; color:var(--accent-blue)">ANDROID HEADER PREVIEW</div>
+              <div style="font-size:1.2rem; font-weight:800; margin-top:4px" id="previewBrandName">MR Calculator</div>
+              <div style="font-size:0.86rem; color:var(--text-secondary)" id="previewBrandTagline">Precision in Liquid Glass</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. App Version Management -->
+        <section data-section="versions" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">App Version Management</h3>
+            <div class="grid-2">
+              <div class="field"><label for="f_latestVersionName">Latest Version Name</label><input id="f_latestVersionName" maxlength="40" placeholder="2.0" /></div>
+              <div class="field"><label for="f_latestVersionCode">Latest Version Code</label><input id="f_latestVersionCode" type="number" min="1" step="1" /></div>
+            </div>
+            <div class="grid-2">
+              <div class="field"><label for="f_minSupportedVersion">Minimum Supported Version</label><input id="f_minSupportedVersion" maxlength="40" placeholder="1.0" /></div>
+              <div class="field"><label for="f_releaseDate">Release Date Label</label><input id="f_releaseDate" maxlength="60" placeholder="December 2026" /></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. Release Notes -->
+        <section data-section="release_notes" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Release Notes</h3>
+            <div class="field">
+              <label for="f_releaseNotes">Release Notes Text (Displayed in About App)</label>
+              <textarea id="f_releaseNotes" style="min-height:220px" maxlength="4000"></textarea>
+            </div>
+          </div>
+        </section>
+
+        <!-- 6. Feature Management -->
+        <section data-section="features" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Feature Management</h3>
+            <div class="alert alert-info">
+              Security safeguard: toggling File Vault visibility hides only the Hub shortcut card. Encrypted files, AES-256-GCM keys, and local App Lock protections can never be weakened or deleted remotely.
+            </div>
+            <div id="featureSwitches"></div>
+          </div>
+        </section>
+
+        <!-- 7. Privacy Policy Editor -->
+        <section data-section="privacy" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Privacy Policy Editor</h3>
+            <div class="grid-2">
+              <div class="field"><label for="f_privacyPolicyVersion">Policy Version</label><input id="f_privacyPolicyVersion" maxlength="30" /></div>
+              <div class="field"><label for="f_privacyPolicyUpdated">Last Updated Date</label><input id="f_privacyPolicyUpdated" maxlength="60" /></div>
+            </div>
+            <div class="field"><label for="f_privacyPolicyIntro">Policy Introduction</label><textarea id="f_privacyPolicyIntro" maxlength="1500"></textarea></div>
+            <div class="field"><label for="f_privacyDataNote">Data Collection &amp; Offline Disclosure</label><textarea id="f_privacyDataNote" maxlength="2000"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 8. Terms and Conditions -->
+        <section data-section="terms" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Terms and Conditions</h3>
+            <div class="field"><label for="f_termsSummary">Terms Summary</label><textarea id="f_termsSummary" style="min-height:220px" maxlength="4000"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 9. Open Source Licenses -->
+        <section data-section="licenses" class="section-panel hidden">
+          <div class="glass-card">
+            <div class="toolbar" style="margin-bottom:14px">
+              <h3 style="margin:0">Open Source Licenses</h3>
+              <button id="addLicenseBtn" class="btn btn-primary btn-sm" type="button">+ Add Library</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Library</th><th>Version</th><th>License</th><th>Order</th><th>Actions</th></tr></thead>
+                <tbody id="licensesTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 10. Contact Information -->
+        <section data-section="contact" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Contact Information</h3>
+            <div class="grid-2">
+              <div class="field"><label for="f_contactEmail">Support Email</label><input id="f_contactEmail" type="email" maxlength="160" /></div>
+              <div class="field"><label for="f_websiteUrl">Official Website (HTTPS only)</label><input id="f_websiteUrl" type="url" maxlength="300" placeholder="https://example.com" /></div>
+            </div>
+            <div class="field"><label for="f_supportInfo">Support Instructions</label><textarea id="f_supportInfo" maxlength="500"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 11. App Update Announcements -->
+        <section data-section="announcements" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">App Update Announcements</h3>
+            <div class="switch-row">
+              <div><strong>Show Announcement Banner</strong><span>Displays a dismissible banner inside MR Calculator</span></div>
+              <label class="switch"><input id="f_announcementActive" type="checkbox" /><span class="slider"></span></label>
+            </div>
+            <div class="field" style="margin-top:12px"><label for="f_announcementTitle">Announcement Title</label><input id="f_announcementTitle" maxlength="120" /></div>
+            <div class="field"><label for="f_announcementMessage">Announcement Message</label><textarea id="f_announcementMessage" maxlength="1000"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 12. Maintenance Mode -->
+        <section data-section="maintenance" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Maintenance Mode</h3>
+            <div class="alert alert-warning">
+              When active, Android shows a clear maintenance notice card. Core offline calculations and encrypted local File Vault access remain safely available so users are never locked out of their data.
+            </div>
+            <div class="switch-row">
+              <div><strong>Enable Maintenance Notice</strong><span>Signals online maintenance to synced apps</span></div>
+              <label class="switch"><input id="f_maintenanceMode" type="checkbox" /><span class="slider"></span></label>
+            </div>
+            <div class="field" style="margin-top:12px"><label for="f_maintenanceTitle">Notice Title</label><input id="f_maintenanceTitle" maxlength="120" /></div>
+            <div class="field"><label for="f_maintenanceMessage">Notice Message</label><textarea id="f_maintenanceMessage" maxlength="1000"></textarea></div>
+          </div>
+        </section>
+
+        <!-- 13. Configuration Management -->
+        <section data-section="config_mgmt" class="section-panel hidden">
+          <div class="glass-card">
+            <h3 style="margin-top:0">Publish &amp; Backup</h3>
+            <div class="field">
+              <label for="publishSummaryInput">Change Summary (Saved in Version History)</label>
+              <input id="publishSummaryInput" maxlength="300" placeholder="e.g. Updated release notes for V2.0" />
+            </div>
+            <div class="toolbar">
+              <button id="publishMainBtn" class="btn btn-primary" type="button">Publish New Config Version</button>
+              <div style="display:flex; gap:8px; flex-wrap:wrap">
+                <button id="exportJsonBtn" class="btn btn-secondary btn-sm" type="button">Export JSON Backup</button>
+                <label class="btn btn-secondary btn-sm" style="cursor:pointer">
+                  Import JSON
+                  <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+                </label>
+              </div>
+            </div>
+          </div>
+          <div class="glass-card">
+            <h3 style="margin-top:0">Version History &amp; Rollback</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Version</th><th>Summary</th><th>Admin</th><th>Timestamp</th><th>Action</th></tr></thead>
+                <tbody id="historyTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 14. Admin Security -->
+        <section data-section="security" class="section-panel hidden">
+          <div class="grid-2">
+            <div class="glass-card">
+              <h3 style="margin-top:0">Change Password</h3>
+              <form id="changePwdForm">
+                <div class="field"><label for="currPwd">Current Password</label><input id="currPwd" type="password" required /></div>
+                <div class="field"><label for="newPwd">New Password (min 8 chars)</label><input id="newPwd" type="password" required minlength="8" /></div>
+                <div class="field"><label for="confirmNewPwd">Confirm New Password</label><input id="confirmNewPwd" type="password" required minlength="8" /></div>
+                <button class="btn btn-primary btn-full" type="submit">Update Password</button>
+              </form>
+              <p class="field-hint" style="margin-top:10px">Applies to email/password accounts. Google Sign-In admins manage passwords in Google Account settings.</p>
+            </div>
+            <div class="glass-card">
+              <h3 style="margin-top:0">Access &amp; Protection Summary</h3>
+              <div id="securitySummary" style="display:flex; flex-direction:column; gap:8px; font-size:0.9rem"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 15. Activity Logs -->
+        <section data-section="logs" class="section-panel hidden">
+          <div class="glass-card">
+            <div class="toolbar" style="margin-bottom:12px">
+              <h3 style="margin:0">Activity Audit Logs (Append-Only)</h3>
+              <input id="logFilterInput" placeholder="Filter action or email..." style="max-width:260px; padding:8px 12px; border-radius:10px; border:1px solid var(--stroke-subtle); background:var(--surface-solid); color:var(--text-primary)" />
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Action</th><th>Details</th><th>Actor</th><th>Source</th><th>Time</th></tr></thead>
+                <tbody id="logsTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Firebase Connection Setup Modal -->
+  <div id="fbSetupModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-card">
+      <h3 style="margin-top:0">Connect Firebase Web App</h3>
+      <p class="field-hint">
+        When deployed on Firebase Hosting, configuration loads automatically from <span class="mono">/__/firebase/init.json</span>.
+        For local preview, paste only your public Firebase Web App config (never Admin SDK keys or passwords).
+      </p>
+      <div class="field"><label for="cfgApiKey">Web API Key</label><input id="cfgApiKey" placeholder="AIza..." /></div>
+      <div class="field"><label for="cfgAppId">Web App ID</label><input id="cfgAppId" placeholder="1:742805536097:web:..." /></div>
+      <div class="field"><label for="cfgAuthDomain">Auth Domain</label><input id="cfgAuthDomain" value="gen-lang-client-0060405430.firebaseapp.com" /></div>
+      <div class="field"><label for="cfgProjectId">Project ID</label><input id="cfgProjectId" value="gen-lang-client-0060405430" /></div>
+      <div class="toolbar" style="margin-top:10px">
+        <button id="saveFbCfgBtn" class="btn btn-primary" type="button">Save &amp; Connect</button>
+        <button id="closeFbCfgBtn" class="btn btn-secondary" type="button">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- License Editor Modal -->
+  <div id="licenseModal" class="modal-backdrop hidden">
+    <div class="glass-card modal-card">
+      <h3 id="licenseModalTitle" style="margin-top:0">Add Open Source Library</h3>
+      <form id="licenseForm">
+        <input id="licDocId" type="hidden" />
+        <div class="grid-2">
+          <div class="field"><label for="licName">Library Name</label><input id="licName" required maxlength="120" /></div>
+          <div class="field"><label for="licVersion">Version</label><input id="licVersion" required maxlength="60" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="licOrg">Organization / Author</label><input id="licOrg" required maxlength="160" /></div>
+          <div class="field"><label for="licType">License Type</label><input id="licType" required maxlength="80" placeholder="Apache License 2.0" /></div>
+        </div>
+        <div class="grid-2">
+          <div class="field"><label for="licCopyright">Copyright Notice</label><input id="licCopyright" required maxlength="240" /></div>
+          <div class="field"><label for="licOrder">Sort Order</label><input id="licOrder" type="number" min="0" value="0" required /></div>
+        </div>
+        <div class="field"><label for="licText">License Text</label><textarea id="licText" required maxlength="8000"></textarea></div>
+        <div class="toolbar">
+          <button class="btn btn-primary" type="submit">Save Library</button>
+          <button id="cancelLicenseBtn" class="btn btn-secondary" type="button">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

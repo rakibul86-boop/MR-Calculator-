@@ -14,8 +14,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.data.prefs.UserPreferences
+import com.example.data.remote.RemoteSyncState
 import com.example.ui.components.GlassBadge
 import com.example.ui.components.GlassCard
+import com.example.ui.components.formatLastSyncTimestamp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -23,6 +25,7 @@ import java.util.Locale
 @Composable
 fun PrivacyPolicyScreen(
     prefs: UserPreferences,
+    syncState: RemoteSyncState,
     onAcceptPolicy: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -57,8 +60,17 @@ fun PrivacyPolicyScreen(
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                 GlassBadge("Policy v${p.policyVersion}", MaterialTheme.colorScheme.primary)
-                Text("Updated: ${p.lastUpdatedDate}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                GlassBadge(
+                    if (syncState.isOnline) "ONLINE" else "OFFLINE CACHED",
+                    if (syncState.isOnline) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+                )
             }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                "Updated: ${p.lastUpdatedDate} • Last synced: ${formatLastSyncTimestamp(syncState.lastSyncTimestampMs)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(10.dp))
             PolicySection("1. Introduction", p.policyIntro)
             PolicySection("2. Information Collected & Not Collected", p.dataCollectedNote)

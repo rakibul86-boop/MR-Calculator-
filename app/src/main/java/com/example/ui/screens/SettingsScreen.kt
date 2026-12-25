@@ -25,14 +25,18 @@ import com.example.data.prefs.AngleUnit
 import com.example.data.prefs.LockTimeout
 import com.example.data.prefs.ThemeMode
 import com.example.data.prefs.UserPreferences
+import com.example.data.remote.RemoteSyncState
 import com.example.ui.MainViewModel
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassPillTabs
+import com.example.ui.components.RemoteSyncStatusCard
 
 @Composable
 fun SettingsScreen(
     viewModel: MainViewModel,
     prefs: UserPreferences,
+    syncState: RemoteSyncState,
+    onRefreshSync: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenAbout: () -> Unit,
@@ -215,6 +219,8 @@ fun SettingsScreen(
         }
 
         // Information, Legal & Support
+        RemoteSyncStatusCard(syncState = syncState, onRefresh = onRefreshSync)
+
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             SectionHeader("App Information & Legal", Icons.Rounded.Info)
             Spacer(Modifier.height(6.dp))
@@ -223,7 +229,7 @@ fun SettingsScreen(
             NavRow("Privacy Policy & Terms", "Policy v${prefs.policy.policyVersion} • Local-first", Icons.Rounded.PrivacyTip, onOpenPrivacy)
             NavRow("System Information", "Android version, display & storage", Icons.Rounded.PermDeviceInformation, onOpenSystemInfo)
             NavRow("Language", "Current: ${prefs.languageCode.uppercase()}", Icons.Rounded.Language) { showLanguage = true }
-            NavRow("Admin Panel", "Authenticated local administrator only", Icons.Rounded.Security, onOpenAdmin)
+            NavRow("Admin Panel", "Cloud Admin (Google) & Local Admin", Icons.Rounded.Security, onOpenAdmin)
             NavRow("Rate App", "Leave a review on the store", Icons.Rounded.StarRate) {
                 runCatching {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}")))

@@ -191,6 +191,8 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
     val rateStatus by viewModel.rateStatus.collectAsStateWithLifecycle()
     val adminSession by viewModel.adminSession.collectAsStateWithLifecycle()
     val adminLogs by viewModel.adminLogs.collectAsStateWithLifecycle()
+    val syncState by viewModel.remoteSyncState.collectAsStateWithLifecycle()
+    val openSourceLibraries by viewModel.openSourceLibraries.collectAsStateWithLifecycle()
 
     val visibleTabs = remember(prefs.features) {
         primaryTabs.filter { tab ->
@@ -303,7 +305,8 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                                 onOpenTools = { navigateTopTab(Routes.TOOLS) },
                                 onOpenVault = { navController.navigate(Routes.VAULT) },
                                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
-                                onOpenSettings = { navController.navigate(Routes.SETTINGS) }
+                                onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                                onDismissAnnouncement = { viewModel.dismissAnnouncement(it) }
                             )
                         }
                         composable(Routes.SCI) {
@@ -335,6 +338,8 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                         composable(Routes.MORE) {
                             MoreHubScreen(
                                 prefs = prefs,
+                                syncState = syncState,
+                                onRefreshSync = { viewModel.syncRemoteConfigNow() },
                                 historyCount = history.size,
                                 vaultCount = vaultFiles.size,
                                 onOpenVault = { navController.navigate(Routes.VAULT) },
@@ -379,6 +384,8 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                             SettingsScreen(
                                 viewModel = viewModel,
                                 prefs = prefs,
+                                syncState = syncState,
+                                onRefreshSync = { viewModel.syncRemoteConfigNow() },
                                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
                                 onOpenVault = { navController.navigate(Routes.VAULT) },
                                 onOpenAbout = { navController.navigate(Routes.ABOUT) },
@@ -393,6 +400,8 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                         composable(Routes.ABOUT) {
                             AboutAppScreen(
                                 prefs = prefs,
+                                syncState = syncState,
+                                onRefreshSync = { viewModel.syncRemoteConfigNow() },
                                 onOpenLicenses = { navController.navigate(Routes.LICENSES) },
                                 onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
                                 onOpenPermissions = { navController.navigate(Routes.PERMISSIONS) },
@@ -401,11 +410,16 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                             )
                         }
                         composable(Routes.LICENSES) {
-                            OpenSourceLicensesScreen(onBack = { navController.popBackStack() })
+                            OpenSourceLicensesScreen(
+                                libraries = openSourceLibraries,
+                                syncState = syncState,
+                                onBack = { navController.popBackStack() }
+                            )
                         }
                         composable(Routes.PRIVACY) {
                             PrivacyPolicyScreen(
                                 prefs = prefs,
+                                syncState = syncState,
                                 onAcceptPolicy = { viewModel.acceptPrivacyPolicy() },
                                 onBack = { navController.popBackStack() }
                             )
@@ -420,6 +434,7 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                             AdminPanelScreen(
                                 viewModel = viewModel,
                                 prefs = prefs,
+                                syncState = syncState,
                                 session = adminSession,
                                 logs = adminLogs,
                                 historyCount = history.size,

@@ -1,0 +1,149 @@
+{
+  "entities": {
+    "AppConfig": {
+      "title": "AppConfig",
+      "description": "Published remote configuration for MR Calculator V2. Readable by clients, writable only by verified administrators.",
+      "type": "object",
+      "properties": {
+        "configVersion": { "type": "integer", "description": "Monotonically increasing configuration version number (>= 1)." },
+        "displayAppName": { "type": "string", "description": "Display name shown inside the Android interface." },
+        "appDescription": { "type": "string", "description": "App overview shown in About App." },
+        "developerName": { "type": "string", "description": "Developer or team display name." },
+        "developerInfo": { "type": "string", "description": "Developer bio/info paragraph." },
+        "contactEmail": { "type": "string", "description": "Public support contact email." },
+        "websiteUrl": { "type": "string", "description": "Optional official HTTPS website URL." },
+        "aboutContent": { "type": "string", "description": "Extended About App content." },
+        "supportInfo": { "type": "string", "description": "Support instructions shown to users." },
+        "copyrightText": { "type": "string", "description": "Copyright notice." },
+        "brandingTagline": { "type": "string", "description": "Short UI branding tagline." },
+        "latestVersionName": { "type": "string", "description": "Latest published version name (e.g. 2.0)." },
+        "latestVersionCode": { "type": "integer", "description": "Latest published version code (>= 1)." },
+        "minSupportedVersion": { "type": "string", "description": "Minimum supported app version." },
+        "releaseDate": { "type": "string", "description": "Display release date string." },
+        "releaseNotes": { "type": "string", "description": "Release notes displayed in About App." },
+        "privacyPolicyVersion": { "type": "string", "description": "Privacy policy version label." },
+        "privacyPolicyUpdated": { "type": "string", "description": "Privacy policy last updated display date." },
+        "privacyPolicyIntro": { "type": "string", "description": "Privacy policy introduction text." },
+        "privacyDataNote": { "type": "string", "description": "Data collection disclosure text." },
+        "termsSummary": { "type": "string", "description": "Terms and conditions summary." },
+        "announcementTitle": { "type": "string", "description": "Announcement banner title." },
+        "announcementMessage": { "type": "string", "description": "Announcement banner message." },
+        "announcementActive": { "type": "boolean", "description": "Whether announcement banner is displayed." },
+        "maintenanceMode": { "type": "boolean", "description": "Whether maintenance notice banner is active." },
+        "maintenanceTitle": { "type": "string", "description": "Maintenance notice title." },
+        "maintenanceMessage": { "type": "string", "description": "Maintenance notice body message." },
+        "defaultThemeMode": { "type": "string", "enum": ["LIGHT", "DARK", "SYSTEM"], "description": "Suggested default theme mode for new installs." },
+        "scientificEnabled": { "type": "boolean", "description": "Enable Scientific Calculator tab." },
+        "converterEnabled": { "type": "boolean", "description": "Enable Unit & Currency Converter tab." },
+        "toolsEnabled": { "type": "boolean", "description": "Enable Special Tools tab." },
+        "historyEnabled": { "type": "boolean", "description": "Enable Calculation History access." },
+        "vaultEnabled": { "type": "boolean", "description": "Toggle File Vault hub visibility (never deletes/weakens encrypted files)." },
+        "liquidGlassControlEnabled": { "type": "boolean", "description": "Allow Liquid Glass toggle UI." },
+        "themeOptionsEnabled": { "type": "boolean", "description": "Allow Theme selector UI." },
+        "updatedBy": { "type": "string", "description": "Email of administrator who published this config." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation server timestamp (FieldValue.serverTimestamp())." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp (FieldValue.serverTimestamp())." }
+      },
+      "required": [
+        "configVersion",
+        "displayAppName",
+        "appDescription",
+        "developerName",
+        "contactEmail",
+        "latestVersionName",
+        "latestVersionCode",
+        "privacyPolicyVersion",
+        "defaultThemeMode",
+        "scientificEnabled",
+        "converterEnabled",
+        "toolsEnabled",
+        "historyEnabled",
+        "vaultEnabled",
+        "liquidGlassControlEnabled",
+        "themeOptionsEnabled",
+        "announcementActive",
+        "maintenanceMode",
+        "updatedBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OpenSourceLicense": {
+      "title": "OpenSourceLicense",
+      "description": "Public open source library entry synced to the Android Open Source Licenses screen.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Library name." },
+        "version": { "type": "string", "description": "Library version." },
+        "organization": { "type": "string", "description": "Author or organization." },
+        "licenseType": { "type": "string", "description": "License identifier (e.g. Apache License 2.0)." },
+        "copyrightNotice": { "type": "string", "description": "Copyright notice string." },
+        "licenseText": { "type": "string", "description": "License text body." },
+        "sortOrder": { "type": "integer", "description": "Display ordering index." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Immutable creation server timestamp." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Last update server timestamp." }
+      },
+      "required": ["name", "version", "organization", "licenseType", "copyrightNotice", "licenseText", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ConfigHistoryEntry": {
+      "title": "ConfigHistoryEntry",
+      "description": "Immutable versioned snapshot of published AppConfig for rollback and auditing.",
+      "type": "object",
+      "properties": {
+        "versionNumber": { "type": "integer", "description": "Published config version number." },
+        "changeSummary": { "type": "string", "description": "Short summary of changes." },
+        "actorEmail": { "type": "string", "description": "Admin email who published the version." },
+        "snapshot": { "type": "object", "description": "Full snapshot map of AppConfig fields." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation server timestamp." }
+      },
+      "required": ["versionNumber", "changeSummary", "actorEmail", "snapshot", "createdAt"]
+    },
+    "AdminActivityLog": {
+      "title": "AdminActivityLog",
+      "description": "Append-only audit log of remote admin actions.",
+      "type": "object",
+      "properties": {
+        "action": { "type": "string", "description": "Action code (e.g. CONFIG_PUBLISHED)." },
+        "detail": { "type": "string", "description": "Human-readable action details." },
+        "actorEmail": { "type": "string", "description": "Admin email." },
+        "actorUid": { "type": "string", "description": "Firebase Auth UID of the actor." },
+        "source": { "type": "string", "enum": ["WEB_ADMIN", "ANDROID_ADMIN"], "description": "Client origin." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp of the event." }
+      },
+      "required": ["action", "detail", "actorEmail", "actorUid", "source", "createdAt"]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Trusted administrator allowlist record managed only from Firebase Console or Admin SDK.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "description": "Administrator email address." },
+        "role": { "type": "string", "enum": ["OWNER", "ADMIN"], "description": "Administrator role." },
+        "enabled": { "type": "boolean", "description": "Whether admin account is active." }
+      },
+      "required": ["email", "role", "enabled"]
+    }
+  },
+  "firestore": {
+    "/app_config/{docId}": {
+      "schema": { "$ref": "#/entities/AppConfig" },
+      "description": "Public read-only published configuration document (docId='current'). Admin-only writes."
+    },
+    "/open_source_licenses/{licenseId}": {
+      "schema": { "$ref": "#/entities/OpenSourceLicense" },
+      "description": "Public read-only open source license catalog. Admin-only CRUD."
+    },
+    "/config_history/{versionId}": {
+      "schema": { "$ref": "#/entities/ConfigHistoryEntry" },
+      "description": "Admin-only immutable configuration version snapshots for rollback."
+    },
+    "/admin_activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminActivityLog" },
+      "description": "Admin-only append-only activity audit logs."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/AdminRecord" },
+      "description": "Admin allowlist registry. Client writes strictly forbidden."
+    }
+  }
+}

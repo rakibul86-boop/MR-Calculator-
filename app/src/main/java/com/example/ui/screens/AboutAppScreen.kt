@@ -25,13 +25,17 @@ import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.R
 import com.example.data.prefs.UserPreferences
+import com.example.data.remote.RemoteSyncState
 import com.example.ui.components.GlassBadge
 import com.example.ui.components.GlassCard
+import com.example.ui.components.RemoteSyncStatusCard
 import com.example.ui.theme.JetBrainsMono
 
 @Composable
 fun AboutAppScreen(
     prefs: UserPreferences,
+    syncState: RemoteSyncState,
+    onRefreshSync: () -> Unit,
     onOpenLicenses: () -> Unit,
     onOpenPrivacy: () -> Unit,
     onOpenPermissions: () -> Unit,
@@ -89,7 +93,10 @@ fun AboutAppScreen(
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.size(84.dp).clip(RoundedCornerShape(22.dp))
                 )
-                Text("MR Calculator", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                Text(meta.displayAppName.ifBlank { "MR Calculator" }, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                if (meta.brandingTagline.isNotBlank()) {
+                    Text(meta.brandingTagline, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GlassBadge("v$versionName (Build $versionCode)", MaterialTheme.colorScheme.primary)
                     GlassBadge("V2 PREMIUM", MaterialTheme.colorScheme.secondary)
@@ -102,12 +109,14 @@ fun AboutAppScreen(
             }
         }
 
+        RemoteSyncStatusCard(syncState = syncState, onRefresh = onRefreshSync)
+
         if (meta.updateAnnouncement.isNotBlank()) {
             GlassCard(
                 modifier = Modifier.fillMaxWidth(),
                 containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f)
             ) {
-                Text("Announcement", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                Text(meta.announcementTitle.ifBlank { "Announcement" }, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(4.dp))
                 Text(meta.updateAnnouncement, style = MaterialTheme.typography.bodyMedium)
             }
@@ -118,10 +127,11 @@ fun AboutAppScreen(
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
+                        onRefreshSync()
                         updateDialogText = if (meta.latestVersionCode > versionCode) {
-                            "A newer local configuration version (v${meta.latestVersionName}, build ${meta.latestVersionCode}) is recorded.\n\nNotes: ${meta.releaseNotes}\n\nNote: No live remote update server is configured in this build, so please check your store or GitHub releases for signed updates."
+                            "A newer version (v${meta.latestVersionName}, build ${meta.latestVersionCode}) is published in Remote Config.\n\nNotes: ${meta.releaseNotes}\n\nPlease install signed updates from your app store or GitHub releases."
                         } else {
-                            "You are running v$versionName (build $versionCode).\n\nNo remote update server is configured in this offline-first build, so MR Calculator cannot claim online update availability. Check your GitHub releases or app store for future builds."
+                            "You are running v$versionName (build $versionCode).\n\nRemote Config status: ${syncState.statusLabel}."
                         }
                     },
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)
@@ -217,6 +227,10 @@ fun AboutAppScreen(
             Text("Release Notes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.height(6.dp))
             Text(meta.releaseNotes, style = MaterialTheme.typography.bodyMedium)
+            if (meta.aboutContent.isNotBlank()) {
+                Spacer(Modifier.height(8.dp))
+                Text(meta.aboutContent, style = MaterialTheme.typography.bodyMedium)
+            }
             Spacer(Modifier.height(8.dp))
             Text(meta.developerInfo, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(6.dp))

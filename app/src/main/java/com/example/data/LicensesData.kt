@@ -143,5 +143,29 @@ val VERIFIED_OPEN_SOURCE_LIBRARIES: List<OpenSourceLibrary> = listOf(
         licenseType = "SIL Open Font License 1.1",
         copyrightNotice = "Copyright 2020 The JetBrains Mono Project Authors",
         licenseText = SIL_OFL_TEXT
+    ),
+    OpenSourceLibrary(
+        name = "Firebase BoM (Firestore & Auth)",
+        version = "35.1.0",
+        organization = "Google LLC",
+        licenseType = "Apache License 2.0",
+        copyrightNotice = "Copyright Google LLC",
+        licenseText = APACHE_2_TEXT
+    ),
+    OpenSourceLibrary(
+        name = "AndroidX Credentials & Play Services Auth",
+        version = "1.5.0",
+        organization = "Google / Android Open Source Project",
+        licenseType = "Apache License 2.0",
+        copyrightNotice = "Copyright (C) The Android Open Source Project",
+        licenseText = APACHE_2_TEXT
+    ),
+    OpenSourceLibrary(
+        name = "Google Identity (GoogleId)",
+        version = "1.1.1",
+        organization = "Google LLC",
+        licenseType = "Apache License 2.0",
+        copyrightNotice = "Copyright Google LLC",
+        licenseText = APACHE_2_TEXT
     )
 )

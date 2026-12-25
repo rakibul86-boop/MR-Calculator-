@@ -1,0 +1,221 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Shared Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedBootstrapAdmin() {
+      return isSignedIn() &&
+             request.auth.token.email_verified == true &&
+             request.auth.token.email == 'rakibul866988747@gmail.com';
+    }
+
+    function isRegisteredAdmin() {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/admins/$(request.auth.uid)) &&
+             get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.enabled == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedBootstrapAdmin() || isRegisteredAdmin();
+    }
+
+    function optStr(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidAppConfig(data) {
+      return data.configVersion is int && data.configVersion >= 1 && data.configVersion <= 1000000 &&
+             data.displayAppName is string && data.displayAppName.size() >= 1 && data.displayAppName.size() <= 60 &&
+             data.appDescription is string && data.appDescription.size() <= 1000 &&
+             data.developerName is string && data.developerName.size() >= 1 && data.developerName.size() <= 120 &&
+             optStr(data, 'developerInfo', 500) &&
+             data.contactEmail is string && data.contactEmail.size() >= 3 && data.contactEmail.size() <= 160 &&
+             optStr(data, 'websiteUrl', 300) &&
+             optStr(data, 'aboutContent', 2000) &&
+             optStr(data, 'supportInfo', 500) &&
+             optStr(data, 'copyrightText', 200) &&
+             optStr(data, 'brandingTagline', 120) &&
+             data.latestVersionName is string && data.latestVersionName.size() >= 1 && data.latestVersionName.size() <= 40 &&
+             data.latestVersionCode is int && data.latestVersionCode >= 1 && data.latestVersionCode <= 1000000 &&
+             optStr(data, 'minSupportedVersion', 40) &&
+             optStr(data, 'releaseDate', 60) &&
+             optStr(data, 'releaseNotes', 4000) &&
+             data.privacyPolicyVersion is string && data.privacyPolicyVersion.size() >= 1 && data.privacyPolicyVersion.size() <= 30 &&
+             optStr(data, 'privacyPolicyUpdated', 60) &&
+             optStr(data, 'privacyPolicyIntro', 1500) &&
+             optStr(data, 'privacyDataNote', 2000) &&
+             optStr(data, 'termsSummary', 4000) &&
+             optStr(data, 'announcementTitle', 120) &&
+             optStr(data, 'announcementMessage', 1000) &&
+             data.announcementActive is bool &&
+             data.maintenanceMode is bool &&
+             optStr(data, 'maintenanceTitle', 120) &&
+             optStr(data, 'maintenanceMessage', 1000) &&
+             data.defaultThemeMode in ['LIGHT', 'DARK', 'SYSTEM'] &&
+             data.scientificEnabled is bool &&
+             data.converterEnabled is bool &&
+             data.toolsEnabled is bool &&
+             data.historyEnabled is bool &&
+             data.vaultEnabled is bool &&
+             data.liquidGlassControlEnabled is bool &&
+             data.themeOptionsEnabled is bool &&
+             data.updatedBy is string && data.updatedBy.size() >= 3 && data.updatedBy.size() <= 160 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function allowedAppConfigKeys() {
+      return [
+        'configVersion', 'displayAppName', 'appDescription', 'developerName', 'developerInfo',
+        'contactEmail', 'websiteUrl', 'aboutContent', 'supportInfo', 'copyrightText',
+        'brandingTagline', 'latestVersionName', 'latestVersionCode', 'minSupportedVersion',
+        'releaseDate', 'releaseNotes', 'privacyPolicyVersion', 'privacyPolicyUpdated',
+        'privacyPolicyIntro', 'privacyDataNote', 'termsSummary', 'announcementTitle',
+        'announcementMessage', 'announcementActive', 'maintenanceMode', 'maintenanceTitle',
+        'maintenanceMessage', 'defaultThemeMode', 'scientificEnabled', 'converterEnabled',
+        'toolsEnabled', 'historyEnabled', 'vaultEnabled', 'liquidGlassControlEnabled',
+        'themeOptionsEnabled', 'updatedBy', 'createdAt', 'updatedAt'
+      ];
+    }
+
+    function isValidLicense(data) {
+      return data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+             data.version is string && data.version.size() <= 60 &&
+             data.organization is string && data.organization.size() <= 160 &&
+             data.licenseType is string && data.licenseType.size() <= 80 &&
+             data.copyrightNotice is string && data.copyrightNotice.size() <= 240 &&
+             data.licenseText is string && data.licenseText.size() <= 8000 &&
+             data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidConfigHistory(data) {
+      return data.versionNumber is int && data.versionNumber >= 1 && data.versionNumber <= 1000000 &&
+             data.changeSummary is string && data.changeSummary.size() >= 1 && data.changeSummary.size() <= 300 &&
+             data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+             data.snapshot is map &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidActivityLog(data) {
+      return data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+             data.detail is string && data.detail.size() <= 500 &&
+             data.actorEmail is string && data.actorEmail.size() >= 3 && data.actorEmail.size() <= 160 &&
+             data.actorUid is string && data.actorUid == request.auth.uid &&
+             data.source in ['WEB_ADMIN', 'ANDROID_ADMIN'] &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    // ---- 1. Published App Configuration ----
+    match /app_config/{docId} {
+      // Public read-only for the single published document so offline-first calculator users
+      // can sync app metadata, policies, announcements & feature flags without signing in.
+      allow get: if isValidId(docId) && (docId == 'current' || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(docId) &&
+                       docId == 'current' &&
+                       incoming().keys().hasAll([
+                         'configVersion', 'displayAppName', 'appDescription', 'developerName',
+                         'contactEmail', 'latestVersionName', 'latestVersionCode', 'privacyPolicyVersion',
+                         'defaultThemeMode', 'scientificEnabled', 'converterEnabled', 'toolsEnabled',
+                         'historyEnabled', 'vaultEnabled', 'liquidGlassControlEnabled', 'themeOptionsEnabled',
+                         'announcementActive', 'maintenanceMode', 'updatedBy', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly(allowedAppConfigKeys()) &&
+                       isValidAppConfig(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(docId) &&
+                       docId == 'current' &&
+                       isValidAppConfig(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().keys().hasOnly(allowedAppConfigKeys()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(allowedAppConfigKeys());
+
+      allow delete: if false;
+    }
+
+    // ---- 2. Open Source Licenses Catalog ----
+    match /open_source_licenses/{licenseId} {
+      allow get: if isValidId(licenseId);
+      allow list: if true;
+
+      allow create: if isAdmin() &&
+                       isValidId(licenseId) &&
+                       incoming().keys().hasAll(['name', 'version', 'organization', 'licenseType', 'copyrightNotice', 'licenseText', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['name', 'version', 'organization', 'licenseType', 'copyrightNotice', 'licenseText', 'sortOrder', 'createdAt', 'updatedAt']) &&
+                       isValidLicense(incoming());
+
+      allow update: if isAdmin() &&
+                       isValidId(licenseId) &&
+                       isValidLicense(incoming()) &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['name', 'version', 'organization', 'licenseType', 'copyrightNotice', 'licenseText', 'sortOrder', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidId(licenseId);
+    }
+
+    // ---- 3. Configuration Version History (Immutable Snapshots) ----
+    match /config_history/{versionId} {
+      allow get: if isAdmin() && isValidId(versionId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(versionId) &&
+                       incoming().keys().hasAll(['versionNumber', 'changeSummary', 'actorEmail', 'snapshot', 'createdAt']) &&
+                       incoming().keys().hasOnly(['versionNumber', 'changeSummary', 'actorEmail', 'snapshot', 'createdAt']) &&
+                       isValidConfigHistory(incoming());
+
+      allow update, delete: if false;
+    }
+
+    // ---- 4. Admin Activity Logs (Append-Only) ----
+    match /admin_activity_logs/{logId} {
+      allow get: if isAdmin() && isValidId(logId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() &&
+                       isValidId(logId) &&
+                       incoming().keys().hasAll(['action', 'detail', 'actorEmail', 'actorUid', 'source', 'createdAt']) &&
+                       incoming().keys().hasOnly(['action', 'detail', 'actorEmail', 'actorUid', 'source', 'createdAt']) &&
+                       isValidActivityLog(incoming());
+
+      allow update, delete: if false;
+    }
+
+    // ---- 5. Trusted Admin Registry (Console / Admin SDK Managed Only) ----
+    match /admins/{adminUid} {
+      allow get: if isSignedIn() && isValidId(adminUid) && (request.auth.uid == adminUid || isVerifiedBootstrapAdmin());
+      allow list: if isVerifiedBootstrapAdmin();
+      allow create, update, delete: if false;
+    }
+  }
+}

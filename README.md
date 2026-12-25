@@ -9,7 +9,12 @@
 - **Privacy Policy & Terms**: Accurate local-first disclosures, version tracking, Terms dialog, and persisted Accept/Continue status.
 - **App Permissions**: Lists only the permissions actually requested in `AndroidManifest.xml`, live grant status, zero-permission SAF/Photo Picker notice, and Android App Settings shortcut.
 - **System Information**: Privacy-safe device, screen resolution/density, app build, and available storage metrics (zero restricted identifiers).
-- **Local Admin Panel**: First-run owner claim using salted `PBKDF2WithHmacSHA256` hashing (no hardcoded passwords or backdoors), rate-limit backoff, 15-minute session expiry, Room audit log (`admin_audit_logs`), editable App Info/Updates/Policy metadata, and configurable feature flags. Clearly documented as **local-only** (no remote backend server attached).
+- **Local Admin Panel & Cloud Admin (Google Sign-In)**: First-run owner claim using salted `PBKDF2WithHmacSHA256` hashing (no hardcoded passwords or backdoors), rate-limit backoff, 15-minute session expiry, Room audit log (`admin_audit_logs`), editable App Info/Updates/Policy metadata, and configurable feature flags — plus optional **Cloud Admin (Google Sign-In)** publishing to Firestore.
+
+## Remote Web Admin Control System & Offline Sync
+- **Web Admin Dashboard (`web-admin/`)**: Responsive White Liquid Glass dashboard with light/dark mode, Email/Password + Google Sign-In, rate limiting, 30-minute idle timeout, password reset/change, and all 15 management sections (Overview, App Info, Branding, Version Management, Release Notes, Feature Management, Privacy Policy, Terms, Open Source Licenses, Contact Info, Announcements, Maintenance Mode, Config Management/Rollback/Export-Import, Admin Security, and Activity Logs).
+- **Offline-First Remote Sync**: Android caches the latest validated Firestore config, open source licenses, config version, and last sync timestamp in DataStore, auto-syncs when connectivity returns, and keeps all calculator, converter, vault, About, policy, and license screens working offline without clearing cached data.
+- **Security Rules & Blueprint**: Zero-trust `firestore.rules` (default deny, verified admin-only writes, immutable config history, append-only activity logs) and `firebase-blueprint.json`. See **`WEB_ADMIN_SETUP.md`** for manual Firebase Console steps (enabling Email/Password Auth, adding the admin user, and deploying Hosting/Rules).
 
 ## Core Features Preserved
 1. Normal Calculator (`BigDecimal` exact engine, history, memory, editable expression, haptics/sound)

@@ -15,20 +15,25 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.data.VERIFIED_OPEN_SOURCE_LIBRARIES
+import com.example.data.OpenSourceLibrary
+import com.example.data.remote.RemoteSyncState
 import com.example.ui.components.GlassBadge
 import com.example.ui.components.GlassCard
 import com.example.ui.theme.JetBrainsMono
 
 @Composable
-fun OpenSourceLicensesScreen(onBack: () -> Unit) {
+fun OpenSourceLicensesScreen(
+    libraries: List<OpenSourceLibrary>,
+    syncState: RemoteSyncState,
+    onBack: () -> Unit
+) {
     BackHandler { onBack() }
     var query by remember { mutableStateOf("") }
     var expandedName by remember { mutableStateOf<String?>(null) }
 
-    val filtered = remember(query) {
-        if (query.isBlank()) VERIFIED_OPEN_SOURCE_LIBRARIES
-        else VERIFIED_OPEN_SOURCE_LIBRARIES.filter {
+    val filtered = remember(query, libraries) {
+        if (query.isBlank()) libraries
+        else libraries.filter {
             it.name.contains(query, true) || it.organization.contains(query, true) || it.licenseType.contains(query, true)
         }
     }
@@ -41,10 +46,14 @@ fun OpenSourceLicensesScreen(onBack: () -> Unit) {
             IconButton(onClick = onBack) {
                 Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = "Back")
             }
-            Column {
+            Column(modifier = Modifier.weight(1f)) {
                 Text("Open Source Licenses", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                Text("${VERIFIED_OPEN_SOURCE_LIBRARIES.size} verified libraries used in this build", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${libraries.size} verified libraries • ${syncState.statusLabel}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+            GlassBadge(
+                if (syncState.isOnline) "ONLINE" else "OFFLINE",
+                if (syncState.isOnline) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.error
+            )
         }
 
         OutlinedTextField(

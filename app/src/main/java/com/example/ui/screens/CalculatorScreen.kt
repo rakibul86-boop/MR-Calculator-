@@ -67,7 +67,8 @@ fun CalculatorScreen(
     onOpenTools: () -> Unit,
     onOpenVault: () -> Unit,
     onOpenHistory: () -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onDismissAnnouncement: (String) -> Unit = {}
 ) {
     val clipboard = LocalClipboardManager.current
     var copiedHint by remember { mutableStateOf(false) }
@@ -79,6 +80,17 @@ fun CalculatorScreen(
             .padding(top = 8.dp, bottom = 8.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
+        if (prefs.appMeta.maintenanceMode) {
+            com.example.ui.components.MaintenanceNoticeBanner(
+                title = prefs.appMeta.maintenanceTitle,
+                message = prefs.appMeta.maintenanceMessage
+            )
+        }
+        com.example.ui.components.AnnouncementBanner(
+            prefs = prefs,
+            onDismiss = onDismissAnnouncement
+        )
+
         // Top header bar with brand and quick icon shortcuts
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -99,7 +111,7 @@ fun CalculatorScreen(
                 )
                 Column {
                     Text(
-                        text = "MR Calculator",
+                        text = prefs.appMeta.displayAppName.ifBlank { "MR Calculator" },
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )

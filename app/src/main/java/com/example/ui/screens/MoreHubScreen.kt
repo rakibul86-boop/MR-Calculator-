@@ -19,12 +19,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.BuildConfig
 import com.example.data.prefs.UserPreferences
+import com.example.data.remote.RemoteSyncState
 import com.example.ui.components.GlassBadge
 import com.example.ui.components.GlassCard
+import com.example.ui.components.MaintenanceNoticeBanner
+import com.example.ui.components.RemoteSyncStatusCard
 
 @Composable
 fun MoreHubScreen(
     prefs: UserPreferences,
+    syncState: RemoteSyncState,
+    onRefreshSync: () -> Unit,
     historyCount: Int,
     vaultCount: Int,
     onOpenVault: () -> Unit,
@@ -56,6 +61,15 @@ fun MoreHubScreen(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+
+        if (prefs.appMeta.maintenanceMode) {
+            MaintenanceNoticeBanner(
+                title = prefs.appMeta.maintenanceTitle,
+                message = prefs.appMeta.maintenanceMessage
+            )
+        }
+
+        RemoteSyncStatusCard(syncState = syncState, onRefresh = onRefreshSync)
 
         // Hero Liquid Glass quick toggle card
         if (prefs.features.liquidGlassControlEnabled) {

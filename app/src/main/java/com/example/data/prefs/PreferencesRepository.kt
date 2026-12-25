@@ -24,6 +24,9 @@ enum class LockTimeout(val seconds: Long, val label: String) {
 }
 
 data class AppMetadataConfig(
+    val displayAppName: String = "MR Calculator",
+    val brandingTagline: String = "Precision in Liquid Glass",
+    val aboutContent: String = "Built with Kotlin, Jetpack Compose, Room, DataStore, and Android Keystore.",
     val developerName: String = "MR Calculator Team",
     val developerInfo: String = "Independent Android engineering focused on precision math tools, clean design, and on-device privacy.",
     val appDescription: String = "MR Calculator V2 Premium Edition combines a BigDecimal calculator, scientific math lab with graph plotting, 14-category unit and live currency converter, 11 everyday tools, privacy-first SAF file manager, and an AES-256-GCM encrypted file vault inside a White Liquid Glass interface.",
@@ -32,11 +35,16 @@ data class AppMetadataConfig(
     val copyrightText: String = "© 2026 MR Calculator. All rights reserved.",
     val supportInfo: String = "For bug reports or feedback, use Send Feedback or email support.",
     val releaseDate: String = "December 2026",
-    val releaseNotes: String = "V2.0 Premium Edition: White Liquid Glass UI, About App, Open Source Licenses, Privacy Policy, App Permissions, System Information, Room v2 non-destructive migration, and Local Admin Panel.",
+    val releaseNotes: String = "V2.0 Premium Edition: White Liquid Glass UI, About App, Open Source Licenses, Privacy Policy, App Permissions, System Information, Room v2 non-destructive migration, and Remote Web Admin sync with offline caching.",
     val latestVersionName: String = "2.0",
     val latestVersionCode: Int = 2,
     val minSupportedVersion: String = "1.0",
-    val updateAnnouncement: String = ""
+    val announcementTitle: String = "",
+    val updateAnnouncement: String = "",
+    val announcementActive: Boolean = false,
+    val maintenanceMode: Boolean = false,
+    val maintenanceTitle: String = "Scheduled Maintenance",
+    val maintenanceMessage: String = "Online sync services are temporarily undergoing maintenance. Offline calculations and your encrypted File Vault remain fully available."
 )
 
 data class FeatureFlagsConfig(
@@ -92,7 +100,12 @@ data class UserPreferences(
     // V2 Editable metadata, feature flags & policy
     val appMeta: AppMetadataConfig = AppMetadataConfig(),
     val features: FeatureFlagsConfig = FeatureFlagsConfig(),
-    val policy: PolicyConfig = PolicyConfig()
+    val policy: PolicyConfig = PolicyConfig(),
+    // V2 Remote config offline cache metadata
+    val remoteConfigVersion: Int = 0,
+    val remoteLastSyncMs: Long = 0L,
+    val cachedLicensesJson: String = "",
+    val dismissedAnnouncementKey: String = ""
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -128,6 +141,9 @@ class PreferencesRepository(private val context: Context) {
         val ADMIN_LOCKOUT = longPreferencesKey("admin_lockout_until_ms")
 
         // V2 App Metadata
+        val META_DISPLAY_NAME = stringPreferencesKey("meta_display_name")
+        val META_TAGLINE = stringPreferencesKey("meta_tagline")
+        val META_ABOUT = stringPreferencesKey("meta_about_content")
         val META_DEV_NAME = stringPreferencesKey("meta_dev_name")
         val META_DEV_INFO = stringPreferencesKey("meta_dev_info")
         val META_DESC = stringPreferencesKey("meta_desc")
@@ -140,7 +156,12 @@ class PreferencesRepository(private val context: Context) {
         val META_LATEST_VER_NAME = stringPreferencesKey("meta_latest_ver_name")
         val META_LATEST_VER_CODE = intPreferencesKey("meta_latest_ver_code")
         val META_MIN_VER = stringPreferencesKey("meta_min_ver")
+        val META_ANN_TITLE = stringPreferencesKey("meta_ann_title")
         val META_UPDATE_ANN = stringPreferencesKey("meta_update_ann")
+        val META_ANN_ACTIVE = booleanPreferencesKey("meta_ann_active")
+        val META_MAINT_MODE = booleanPreferencesKey("meta_maint_mode")
+        val META_MAINT_TITLE = stringPreferencesKey("meta_maint_title")
+        val META_MAINT_MSG = stringPreferencesKey("meta_maint_msg")
 
         // V2 Feature Flags
         val FEAT_SCI = booleanPreferencesKey("feat_sci")
@@ -159,6 +180,12 @@ class PreferencesRepository(private val context: Context) {
         val POL_TERMS = stringPreferencesKey("pol_terms")
         val POL_ACC_VER = stringPreferencesKey("pol_acc_ver")
         val POL_ACC_AT = longPreferencesKey("pol_acc_at")
+
+        // V2 Remote Sync Cache
+        val REMOTE_CONFIG_VER = intPreferencesKey("remote_config_version")
+        val REMOTE_LAST_SYNC_MS = longPreferencesKey("remote_last_sync_ms")
+        val REMOTE_LICENSES_JSON = stringPreferencesKey("remote_licenses_json")
+        val DISMISSED_ANN_KEY = stringPreferencesKey("dismissed_announcement_key")
     }
 
     val preferences: Flow<UserPreferences> = context.dataStore.data.map { p ->
@@ -196,6 +223,9 @@ class PreferencesRepository(private val context: Context) {
             adminFailedAttempts = p[Keys.ADMIN_FAILED] ?: 0,
             adminLockoutUntilMs = p[Keys.ADMIN_LOCKOUT] ?: 0L,
             appMeta = AppMetadataConfig(
+                displayAppName = p[Keys.META_DISPLAY_NAME] ?: dMeta.displayAppName,
+                brandingTagline = p[Keys.META_TAGLINE] ?: dMeta.brandingTagline,
+                aboutContent = p[Keys.META_ABOUT] ?: dMeta.aboutContent,
                 developerName = p[Keys.META_DEV_NAME] ?: dMeta.developerName,
                 developerInfo = p[Keys.META_DEV_INFO] ?: dMeta.developerInfo,
                 appDescription = p[Keys.META_DESC] ?: dMeta.appDescription,
@@ -208,7 +238,12 @@ class PreferencesRepository(private val context: Context) {
                 latestVersionName = p[Keys.META_LATEST_VER_NAME] ?: dMeta.latestVersionName,
                 latestVersionCode = p[Keys.META_LATEST_VER_CODE] ?: dMeta.latestVersionCode,
                 minSupportedVersion = p[Keys.META_MIN_VER] ?: dMeta.minSupportedVersion,
-                updateAnnouncement = p[Keys.META_UPDATE_ANN] ?: dMeta.updateAnnouncement
+                announcementTitle = p[Keys.META_ANN_TITLE] ?: dMeta.announcementTitle,
+                updateAnnouncement = p[Keys.META_UPDATE_ANN] ?: dMeta.updateAnnouncement,
+                announcementActive = p[Keys.META_ANN_ACTIVE] ?: dMeta.announcementActive,
+                maintenanceMode = p[Keys.META_MAINT_MODE] ?: dMeta.maintenanceMode,
+                maintenanceTitle = p[Keys.META_MAINT_TITLE] ?: dMeta.maintenanceTitle,
+                maintenanceMessage = p[Keys.META_MAINT_MSG] ?: dMeta.maintenanceMessage
             ),
             features = FeatureFlagsConfig(
                 scientificEnabled = p[Keys.FEAT_SCI] ?: true,
@@ -227,7 +262,11 @@ class PreferencesRepository(private val context: Context) {
                 termsSummary = p[Keys.POL_TERMS] ?: dPol.termsSummary,
                 acceptedVersion = p[Keys.POL_ACC_VER] ?: "",
                 acceptedAtMs = p[Keys.POL_ACC_AT] ?: 0L
-            )
+            ),
+            remoteConfigVersion = p[Keys.REMOTE_CONFIG_VER] ?: 0,
+            remoteLastSyncMs = p[Keys.REMOTE_LAST_SYNC_MS] ?: 0L,
+            cachedLicensesJson = p[Keys.REMOTE_LICENSES_JSON] ?: "",
+            dismissedAnnouncementKey = p[Keys.DISMISSED_ANN_KEY] ?: ""
         )
     }
 
@@ -310,6 +349,9 @@ class PreferencesRepository(private val context: Context) {
     }
 
     suspend fun saveAppMeta(meta: AppMetadataConfig) = context.dataStore.edit {
+        it[Keys.META_DISPLAY_NAME] = meta.displayAppName
+        it[Keys.META_TAGLINE] = meta.brandingTagline
+        it[Keys.META_ABOUT] = meta.aboutContent
         it[Keys.META_DEV_NAME] = meta.developerName
         it[Keys.META_DEV_INFO] = meta.developerInfo
         it[Keys.META_DESC] = meta.appDescription
@@ -322,7 +364,12 @@ class PreferencesRepository(private val context: Context) {
         it[Keys.META_LATEST_VER_NAME] = meta.latestVersionName
         it[Keys.META_LATEST_VER_CODE] = meta.latestVersionCode
         it[Keys.META_MIN_VER] = meta.minSupportedVersion
+        it[Keys.META_ANN_TITLE] = meta.announcementTitle
         it[Keys.META_UPDATE_ANN] = meta.updateAnnouncement
+        it[Keys.META_ANN_ACTIVE] = meta.announcementActive
+        it[Keys.META_MAINT_MODE] = meta.maintenanceMode
+        it[Keys.META_MAINT_TITLE] = meta.maintenanceTitle
+        it[Keys.META_MAINT_MSG] = meta.maintenanceMessage
     }
 
     suspend fun saveFeatureFlags(flags: FeatureFlagsConfig) = context.dataStore.edit {
@@ -341,6 +388,63 @@ class PreferencesRepository(private val context: Context) {
         it[Keys.POL_INTRO] = policy.policyIntro
         it[Keys.POL_DATA] = policy.dataCollectedNote
         it[Keys.POL_TERMS] = policy.termsSummary
+    }
+
+    suspend fun applyRemoteConfig(
+        meta: AppMetadataConfig,
+        policy: PolicyConfig,
+        flags: FeatureFlagsConfig,
+        configVersion: Int,
+        syncedAtMs: Long
+    ) = context.dataStore.edit {
+        it[Keys.META_DISPLAY_NAME] = meta.displayAppName
+        it[Keys.META_TAGLINE] = meta.brandingTagline
+        it[Keys.META_ABOUT] = meta.aboutContent
+        it[Keys.META_DEV_NAME] = meta.developerName
+        it[Keys.META_DEV_INFO] = meta.developerInfo
+        it[Keys.META_DESC] = meta.appDescription
+        it[Keys.META_EMAIL] = meta.contactEmail
+        it[Keys.META_WEBSITE] = meta.officialWebsite
+        it[Keys.META_COPYRIGHT] = meta.copyrightText
+        it[Keys.META_SUPPORT] = meta.supportInfo
+        it[Keys.META_RELEASE_DATE] = meta.releaseDate
+        it[Keys.META_RELEASE_NOTES] = meta.releaseNotes
+        it[Keys.META_LATEST_VER_NAME] = meta.latestVersionName
+        it[Keys.META_LATEST_VER_CODE] = meta.latestVersionCode
+        it[Keys.META_MIN_VER] = meta.minSupportedVersion
+        it[Keys.META_ANN_TITLE] = meta.announcementTitle
+        it[Keys.META_UPDATE_ANN] = meta.updateAnnouncement
+        it[Keys.META_ANN_ACTIVE] = meta.announcementActive
+        it[Keys.META_MAINT_MODE] = meta.maintenanceMode
+        it[Keys.META_MAINT_TITLE] = meta.maintenanceTitle
+        it[Keys.META_MAINT_MSG] = meta.maintenanceMessage
+        it[Keys.POL_VER] = policy.policyVersion
+        it[Keys.POL_UPDATED] = policy.lastUpdatedDate
+        it[Keys.POL_INTRO] = policy.policyIntro
+        it[Keys.POL_DATA] = policy.dataCollectedNote
+        it[Keys.POL_TERMS] = policy.termsSummary
+        it[Keys.FEAT_SCI] = flags.scientificEnabled
+        it[Keys.FEAT_CONV] = flags.converterEnabled
+        it[Keys.FEAT_TOOLS] = flags.toolsEnabled
+        it[Keys.FEAT_HIST] = flags.historyEnabled
+        it[Keys.FEAT_VAULT] = flags.vaultEnabled
+        it[Keys.FEAT_GLASS] = flags.liquidGlassControlEnabled
+        it[Keys.FEAT_THEME] = flags.themeOptionsEnabled
+        it[Keys.REMOTE_CONFIG_VER] = configVersion
+        it[Keys.REMOTE_LAST_SYNC_MS] = syncedAtMs
+    }
+
+    suspend fun updateRemoteSyncMeta(configVersion: Int, syncedAtMs: Long) = context.dataStore.edit {
+        it[Keys.REMOTE_CONFIG_VER] = configVersion
+        it[Keys.REMOTE_LAST_SYNC_MS] = syncedAtMs
+    }
+
+    suspend fun saveCachedLicensesJson(json: String) = context.dataStore.edit {
+        it[Keys.REMOTE_LICENSES_JSON] = json
+    }
+
+    suspend fun dismissAnnouncement(key: String) = context.dataStore.edit {
+        it[Keys.DISMISSED_ANN_KEY] = key
     }
 
     suspend fun acceptPrivacyPolicy(version: String) = context.dataStore.edit {

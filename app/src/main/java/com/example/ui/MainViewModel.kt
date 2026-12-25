@@ -19,11 +19,19 @@ import com.example.data.prefs.LockTimeout
 import com.example.data.prefs.PolicyConfig
 import com.example.data.prefs.ThemeMode
 import com.example.data.prefs.UserPreferences
+import com.example.data.remote.CloudActivityLogItem
+import com.example.data.remote.CloudConfigHistoryItem
+import com.example.data.remote.RemoteConfigParser
+import com.example.data.remote.RemoteSyncState
+import com.example.data.OpenSourceLibrary
+import com.example.data.VERIFIED_OPEN_SOURCE_LIBRARIES
 import com.example.domain.calc.CalcResult
 import com.example.domain.calc.ExpressionEngine
 import com.example.security.AdminAuthManager
 import com.example.security.VaultCrypto
 import com.example.security.VaultImportResult
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
@@ -65,6 +73,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val currencyRepo = container.currencyRepository
     val vaultRepo = container.vaultFileRepository
     private val auditDao = container.adminAuditLogDao
+    private val remoteConfigRepo = container.remoteConfigRepository
 
     private val audioManager = application.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
@@ -116,6 +125,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         initialValue = emptyList()
     )
 
+    val remoteSyncState: StateFlow<RemoteSyncState> = remoteConfigRepo.syncState
+
+    val openSourceLibraries: StateFlow<List<OpenSourceLibrary>> = preferences
+        .map { p ->
+            val cached = RemoteConfigParser.decodeLicensesJson(p.cachedLicensesJson)
+            cached.ifEmpty { VERIFIED_OPEN_SOURCE_LIBRARIES }
+        }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = VERIFIED_OPEN_SOURCE_LIBRARIES
+        )
+
+    private val _cloudLogs = MutableStateFlow<List<CloudActivityLogItem>>(emptyList())
+    val cloudLogs: StateFlow<List<CloudActivityLogItem>> = _cloudLogs.asStateFlow()
+
+    private val _cloudHistory = MutableStateFlow<List<CloudConfigHistoryItem>>(emptyList())
+    val cloudHistory: StateFlow<List<CloudConfigHistoryItem>> = _cloudHistory.asStateFlow()
+
+    private val _cloudAdminStatus = MutableStateFlow<String?>(null)
+    val cloudAdminStatus: StateFlow<String?> = _cloudAdminStatus.asStateFlow()
+
     private val _appUnlocked = MutableStateFlow(true)
     val appUnlocked: StateFlow<Boolean> = _appUnlocked.asStateFlow()
 
@@ -125,8 +156,59 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             if (initial.appLockEnabled && initial.vaultConfigured) {
                 _appUnlocked.value = false
             }
+            remoteConfigRepo.hydrateCacheState()
+            remoteConfigRepo.startNetworkMonitoring {
+                viewModelScope.launch { remoteConfigRepo.syncFromCloud() }
+            }
+            remoteConfigRepo.syncFromCloud()
         }
     }
+
+    fun syncRemoteConfigNow() {
+        viewModelScope.launch {
+            remoteConfigRepo.syncFromCloud()
+        }
+    }
+
+    fun dismissAnnouncement(key: String) {
+        viewModelScope.launch {
+            prefsRepo.dismissAnnouncement(key)
+        }
+    }
+
+    fun refreshCloudAdminData() {
+        viewModelScope.launch {
+            val logsRes = remoteConfigRepo.fetchCloudActivityLogs()
+            logsRes.onSuccess { _cloudLogs.value = it }
+                .onFailure { _cloudAdminStatus.value = "Cloud logs: ${it.localizedMessage ?: "Permission denied or offline"}" }
+            val histRes = remoteConfigRepo.fetchCloudConfigHistory()
+            histRes.onSuccess { _cloudHistory.value = it }
+        }
+    }
+
+    fun publishToCloudAsAdmin(
+        meta: AppMetadataConfig,
+        policy: PolicyConfig,
+        flags: FeatureFlagsConfig,
+        summary: String
+    ) {
+        viewModelScope.launch {
+            _cloudAdminStatus.value = "Publishing to cloud..."
+            val res = remoteConfigRepo.publishConfigAsAdmin(meta, policy, flags, summary)
+            res.onSuccess { ver ->
+                _cloudAdminStatus.value = "Published remote configuration v$ver."
+                refreshCloudAdminData()
+            }.onFailure { err ->
+                _cloudAdminStatus.value = "Publish failed: ${err.localizedMessage ?: "Verify admin access"}"
+            }
+        }
+    }
+
+    fun clearCloudAdminStatus() {
+        _cloudAdminStatus.value = null
+    }
+
+    fun isCurrentUserSignedInToCloud(): Boolean = Firebase.auth.currentUser != null
 
     fun playKeySoundIfEnabled() {
         if (preferences.value.soundEnabled) {
@@ -760,6 +842,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         super.onCleared()
+        remoteConfigRepo.stopNetworkMonitoring()
         activeDek?.fill(0)
         activeDek = null
     }

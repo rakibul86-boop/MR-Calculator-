@@ -6,6 +6,7 @@ import com.example.data.db.AppDatabase
 import com.example.data.db.CalculationHistoryDao
 import com.example.data.db.CalculationHistoryEntity
 import com.example.data.prefs.PreferencesRepository
+import com.example.data.remote.RemoteConfigRepository
 import com.example.security.VaultFileRepository
 import kotlinx.coroutines.flow.Flow
 
@@ -39,4 +40,5 @@ class AppContainer(context: Context) {
     val currencyRepository = CurrencyRepository(database.currencyRateDao(), preferencesRepository)
     val vaultFileRepository = VaultFileRepository(appContext, database.vaultFileDao())
     val adminAuditLogDao = database.adminAuditLogDao()
+    val remoteConfigRepository = RemoteConfigRepository(appContext, preferencesRepository)
 }
