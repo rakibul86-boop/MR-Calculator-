@@ -1,6 +1,7 @@
 package com.example.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
 import androidx.compose.material3.darkColorScheme
@@ -9,21 +10,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.example.data.prefs.ThemeMode
 
 private val DarkColorScheme = darkColorScheme(
-    primary = SapphireDark,
-    onPrimary = Color(0xFF04142B),
-    primaryContainer = Color(0xFF17325C),
-    onPrimaryContainer = Color(0xFFD6E6FF),
-    secondary = SolarAmberDark,
-    onSecondary = Color(0xFF2B1200),
-    secondaryContainer = Color(0xFF42220B),
-    onSecondaryContainer = Color(0xFFFFDEC2),
-    tertiary = VaultEmeraldDark,
+    primary = BrandBlueDark,
+    onPrimary = Color(0xFF061B3A),
+    primaryContainer = Color(0xFF1E3761),
+    onPrimaryContainer = Color(0xFFD8E8FF),
+    secondary = BrandVioletDark,
+    onSecondary = Color(0xFF1C0E45),
+    secondaryContainer = Color(0xFF32255E),
+    onSecondaryContainer = Color(0xFFE7DFFF),
+    tertiary = SoftSuccessDark,
     onTertiary = Color(0xFF032116),
     background = DarkBgTop,
     onBackground = DarkTextPrimary,
@@ -36,15 +36,15 @@ private val DarkColorScheme = darkColorScheme(
 )
 
 private val LightColorScheme = lightColorScheme(
-    primary = SapphireLight,
+    primary = BrandBlueLight,
     onPrimary = Color.White,
-    primaryContainer = Color(0xFFDCE8FF),
-    onPrimaryContainer = Color(0xFF0A2E6E),
-    secondary = SolarAmberLight,
+    primaryContainer = Color(0xFFE3EEFF),
+    onPrimaryContainer = Color(0xFF0B357A),
+    secondary = BrandVioletLight,
     onSecondary = Color.White,
-    secondaryContainer = Color(0xFFFFE5D4),
-    onSecondaryContainer = Color(0xFF541C00),
-    tertiary = VaultEmeraldLight,
+    secondaryContainer = Color(0xFFEEE9FF),
+    onSecondaryContainer = Color(0xFF372380),
+    tertiary = SoftSuccessLight,
     onTertiary = Color.White,
     background = LightBgTop,
     onBackground = LightTextPrimary,
@@ -68,10 +68,12 @@ data class GlassStyle(
     val keyFunctionFill: Color,
     val borderColor: Color,
     val borderHighlightTop: Color,
+    val shadowColor: Color,
     val navBarFill: Color,
     val orbPrimary: Color,
     val orbSecondary: Color,
-    val orbTertiary: Color
+    val orbTertiary: Color,
+    val warningColor: Color
 )
 
 val LocalGlassStyle = staticCompositionLocalOf {
@@ -82,14 +84,16 @@ val LocalGlassStyle = staticCompositionLocalOf {
         bgBottom = LightBgBottom,
         cardFill = LightSurfaceGlass,
         keyFill = LightKeyGlass,
-        keyOperatorFill = Color(0x22EA580C),
-        keyFunctionFill = Color(0x1F1A6BFF),
-        borderColor = LightBorderGlass,
-        borderHighlightTop = Color(0xF5FFFFFF),
-        navBarFill = Color(0xCCFFFFFF),
-        orbPrimary = Color(0x551A6BFF),
-        orbSecondary = Color(0x4000B4D8),
-        orbTertiary = Color(0x33FF7A1A)
+        keyOperatorFill = Color(0x1C8065E8),
+        keyFunctionFill = Color(0x1A398BFF),
+        borderColor = LightBorderSubtle,
+        borderHighlightTop = Color(0xFFFFFFFF),
+        shadowColor = Color(0x14111A2E),
+        navBarFill = Color(0xE6FFFFFF),
+        orbPrimary = Color(0x36398BFF),
+        orbSecondary = Color(0x2E8065E8),
+        orbTertiary = Color(0x1E5CC8FF),
+        warningColor = SoftWarningLight
     )
 }
 
@@ -102,7 +106,7 @@ val AppShapes = Shapes(
 
 @Composable
 fun MrCalculatorTheme(
-    themeMode: ThemeMode = ThemeMode.SYSTEM,
+    themeMode: ThemeMode = ThemeMode.LIGHT,
     liquidGlassEnabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
@@ -122,14 +126,16 @@ fun MrCalculatorTheme(
             bgBottom = DarkBgBottom,
             cardFill = if (liquidGlassEnabled) DarkSurfaceGlass else DarkSurfaceSolid,
             keyFill = if (liquidGlassEnabled) DarkKeyGlass else DarkSurfaceVariantSolid,
-            keyOperatorFill = if (liquidGlassEnabled) Color(0x38FF9238) else Color(0xFF3A2312),
-            keyFunctionFill = if (liquidGlassEnabled) Color(0x2E4C9AFF) else Color(0xFF192B4A),
+            keyOperatorFill = if (liquidGlassEnabled) Color(0x339F89F5) else Color(0xFF2D254D),
+            keyFunctionFill = if (liquidGlassEnabled) Color(0x2B5FA3FF) else Color(0xFF1C3052),
             borderColor = if (liquidGlassEnabled) DarkBorderGlass else DarkOutline,
             borderHighlightTop = if (liquidGlassEnabled) Color(0x4DFFFFFF) else DarkOutline,
-            navBarFill = if (liquidGlassEnabled) Color(0xCC0D1424) else DarkSurfaceSolid,
-            orbPrimary = Color(0x441A6BFF),
-            orbSecondary = Color(0x3300B4D8),
-            orbTertiary = Color(0x297C3AED)
+            shadowColor = Color(0x33000000),
+            navBarFill = if (liquidGlassEnabled) Color(0xD9171F33) else DarkSurfaceSolid,
+            orbPrimary = Color(0x38398BFF),
+            orbSecondary = Color(0x2E8065E8),
+            orbTertiary = Color(0x2238BDF8),
+            warningColor = SoftWarningDark
         )
     } else {
         GlassStyle(
@@ -139,14 +145,16 @@ fun MrCalculatorTheme(
             bgBottom = LightBgBottom,
             cardFill = if (liquidGlassEnabled) LightSurfaceGlass else LightSurfaceSolid,
             keyFill = if (liquidGlassEnabled) LightKeyGlass else LightSurfaceVariantSolid,
-            keyOperatorFill = if (liquidGlassEnabled) Color(0x21EA580C) else Color(0xFFFFEADF),
-            keyFunctionFill = if (liquidGlassEnabled) Color(0x1C1A6BFF) else Color(0xFFE1ECFF),
-            borderColor = if (liquidGlassEnabled) LightBorderGlass else LightOutline,
+            keyOperatorFill = if (liquidGlassEnabled) Color(0x1C8065E8) else Color(0xFFECE7FF),
+            keyFunctionFill = if (liquidGlassEnabled) Color(0x1A398BFF) else Color(0xFFE3EEFF),
+            borderColor = if (liquidGlassEnabled) LightBorderSubtle else LightOutline,
             borderHighlightTop = if (liquidGlassEnabled) Color(0xFFFFFFFF) else LightOutline,
-            navBarFill = if (liquidGlassEnabled) Color(0xD9F4F8FD) else LightSurfaceSolid,
-            orbPrimary = Color(0x441A6BFF),
-            orbSecondary = Color(0x3800B4D8),
-            orbTertiary = Color(0x29FF7A1A)
+            shadowColor = Color(0x14111A2E),
+            navBarFill = if (liquidGlassEnabled) Color(0xE8FFFFFF) else LightSurfaceSolid,
+            orbPrimary = Color(0x33398BFF),
+            orbSecondary = Color(0x2A8065E8),
+            orbTertiary = Color(0x2260A5FA),
+            warningColor = SoftWarningLight
         )
     }
 

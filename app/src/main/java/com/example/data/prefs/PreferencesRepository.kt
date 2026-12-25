@@ -23,8 +23,44 @@ enum class LockTimeout(val seconds: Long, val label: String) {
     FIVE_MIN(300L, "5 minutes")
 }
 
+data class AppMetadataConfig(
+    val developerName: String = "MR Calculator Team",
+    val developerInfo: String = "Independent Android engineering focused on precision math tools, clean design, and on-device privacy.",
+    val appDescription: String = "MR Calculator V2 Premium Edition combines a BigDecimal calculator, scientific math lab with graph plotting, 14-category unit and live currency converter, 11 everyday tools, privacy-first SAF file manager, and an AES-256-GCM encrypted file vault inside a White Liquid Glass interface.",
+    val contactEmail: String = "support@mrcalculator.app",
+    val officialWebsite: String = "",
+    val copyrightText: String = "© 2026 MR Calculator. All rights reserved.",
+    val supportInfo: String = "For bug reports or feedback, use Send Feedback or email support.",
+    val releaseDate: String = "December 2026",
+    val releaseNotes: String = "V2.0 Premium Edition: White Liquid Glass UI, About App, Open Source Licenses, Privacy Policy, App Permissions, System Information, Room v2 non-destructive migration, and Local Admin Panel.",
+    val latestVersionName: String = "2.0",
+    val latestVersionCode: Int = 2,
+    val minSupportedVersion: String = "1.0",
+    val updateAnnouncement: String = ""
+)
+
+data class FeatureFlagsConfig(
+    val scientificEnabled: Boolean = true,
+    val converterEnabled: Boolean = true,
+    val toolsEnabled: Boolean = true,
+    val historyEnabled: Boolean = true,
+    val vaultEnabled: Boolean = true,
+    val liquidGlassControlEnabled: Boolean = true,
+    val themeOptionsEnabled: Boolean = true
+)
+
+data class PolicyConfig(
+    val policyVersion: String = "2.0",
+    val lastUpdatedDate: String = "December 25, 2026",
+    val policyIntro: String = "MR Calculator is built to keep your calculations, settings, and encrypted vault files on your device.",
+    val dataCollectedNote: String = "No personal account profile, analytics telemetry, advertising ID, or vault content is collected or transmitted by MR Calculator. Exchange rate requests send only a standard HTTPS GET request to open.er-api.com.",
+    val termsSummary: String = "By using MR Calculator, you agree that calculations and financial estimates are provided as informational tools and that you are solely responsible for safeguarding your File Vault password and recovery code.",
+    val acceptedVersion: String = "",
+    val acceptedAtMs: Long = 0L
+)
+
 data class UserPreferences(
-    val themeMode: ThemeMode = ThemeMode.SYSTEM,
+    val themeMode: ThemeMode = ThemeMode.LIGHT,
     val liquidGlassEnabled: Boolean = true,
     val vibrationEnabled: Boolean = true,
     val soundEnabled: Boolean = false,
@@ -46,7 +82,17 @@ data class UserPreferences(
     val vaultFailedAttempts: Int = 0,
     val vaultLockoutUntilMs: Long = 0L,
     val vaultLastCurrencyUpdateMs: Long = 0L,
-    val vaultAutoDeleteAfterImport: Boolean = false
+    val vaultAutoDeleteAfterImport: Boolean = false,
+    // V2 Local Admin authentication metadata (no hardcoded password, PBKDF2-SHA256 hash only)
+    val adminConfigured: Boolean = false,
+    val adminEmail: String = "",
+    val adminPasswordHash: String = "",
+    val adminFailedAttempts: Int = 0,
+    val adminLockoutUntilMs: Long = 0L,
+    // V2 Editable metadata, feature flags & policy
+    val appMeta: AppMetadataConfig = AppMetadataConfig(),
+    val features: FeatureFlagsConfig = FeatureFlagsConfig(),
+    val policy: PolicyConfig = PolicyConfig()
 )
 
 class PreferencesRepository(private val context: Context) {
@@ -73,35 +119,115 @@ class PreferencesRepository(private val context: Context) {
         val VAULT_LOCKOUT = longPreferencesKey("vault_lockout_until_ms")
         val CURRENCY_UPDATED = longPreferencesKey("currency_updated_ms")
         val VAULT_AUTO_DELETE = booleanPreferencesKey("vault_auto_delete_after_import")
+
+        // V2 Admin auth
+        val ADMIN_CONFIGURED = booleanPreferencesKey("admin_configured")
+        val ADMIN_EMAIL = stringPreferencesKey("admin_email")
+        val ADMIN_PWD_HASH = stringPreferencesKey("admin_pwd_hash")
+        val ADMIN_FAILED = intPreferencesKey("admin_failed_attempts")
+        val ADMIN_LOCKOUT = longPreferencesKey("admin_lockout_until_ms")
+
+        // V2 App Metadata
+        val META_DEV_NAME = stringPreferencesKey("meta_dev_name")
+        val META_DEV_INFO = stringPreferencesKey("meta_dev_info")
+        val META_DESC = stringPreferencesKey("meta_desc")
+        val META_EMAIL = stringPreferencesKey("meta_email")
+        val META_WEBSITE = stringPreferencesKey("meta_website")
+        val META_COPYRIGHT = stringPreferencesKey("meta_copyright")
+        val META_SUPPORT = stringPreferencesKey("meta_support")
+        val META_RELEASE_DATE = stringPreferencesKey("meta_release_date")
+        val META_RELEASE_NOTES = stringPreferencesKey("meta_release_notes")
+        val META_LATEST_VER_NAME = stringPreferencesKey("meta_latest_ver_name")
+        val META_LATEST_VER_CODE = intPreferencesKey("meta_latest_ver_code")
+        val META_MIN_VER = stringPreferencesKey("meta_min_ver")
+        val META_UPDATE_ANN = stringPreferencesKey("meta_update_ann")
+
+        // V2 Feature Flags
+        val FEAT_SCI = booleanPreferencesKey("feat_sci")
+        val FEAT_CONV = booleanPreferencesKey("feat_conv")
+        val FEAT_TOOLS = booleanPreferencesKey("feat_tools")
+        val FEAT_HIST = booleanPreferencesKey("feat_hist")
+        val FEAT_VAULT = booleanPreferencesKey("feat_vault")
+        val FEAT_GLASS = booleanPreferencesKey("feat_glass")
+        val FEAT_THEME = booleanPreferencesKey("feat_theme")
+
+        // V2 Policy
+        val POL_VER = stringPreferencesKey("pol_ver")
+        val POL_UPDATED = stringPreferencesKey("pol_updated")
+        val POL_INTRO = stringPreferencesKey("pol_intro")
+        val POL_DATA = stringPreferencesKey("pol_data")
+        val POL_TERMS = stringPreferencesKey("pol_terms")
+        val POL_ACC_VER = stringPreferencesKey("pol_acc_ver")
+        val POL_ACC_AT = longPreferencesKey("pol_acc_at")
     }
 
-    val preferences: Flow<UserPreferences> = context.dataStore.data.map { prefs ->
+    val preferences: Flow<UserPreferences> = context.dataStore.data.map { p ->
+        val dMeta = AppMetadataConfig()
+        val dPol = PolicyConfig()
         UserPreferences(
-            themeMode = runCatching { ThemeMode.valueOf(prefs[Keys.THEME_MODE] ?: "SYSTEM") }
-                .getOrDefault(ThemeMode.SYSTEM),
-            liquidGlassEnabled = prefs[Keys.LIQUID_GLASS] ?: true,
-            vibrationEnabled = prefs[Keys.VIBRATION] ?: true,
-            soundEnabled = prefs[Keys.SOUND] ?: false,
-            decimalPrecision = (prefs[Keys.PRECISION] ?: 10).coerceIn(2, 16),
-            thousandsSeparator = prefs[Keys.THOUSANDS_SEP] ?: true,
-            angleUnit = runCatching { AngleUnit.valueOf(prefs[Keys.ANGLE_UNIT] ?: "DEG") }
+            themeMode = runCatching { ThemeMode.valueOf(p[Keys.THEME_MODE] ?: "LIGHT") }
+                .getOrDefault(ThemeMode.LIGHT),
+            liquidGlassEnabled = p[Keys.LIQUID_GLASS] ?: true,
+            vibrationEnabled = p[Keys.VIBRATION] ?: true,
+            soundEnabled = p[Keys.SOUND] ?: false,
+            decimalPrecision = (p[Keys.PRECISION] ?: 10).coerceIn(2, 16),
+            thousandsSeparator = p[Keys.THOUSANDS_SEP] ?: true,
+            angleUnit = runCatching { AngleUnit.valueOf(p[Keys.ANGLE_UNIT] ?: "DEG") }
                 .getOrDefault(AngleUnit.DEG),
-            appLockEnabled = prefs[Keys.APP_LOCK] ?: false,
-            biometricEnabled = prefs[Keys.BIOMETRIC] ?: false,
-            lockTimeout = runCatching { LockTimeout.valueOf(prefs[Keys.LOCK_TIMEOUT] ?: "IMMEDIATE") }
+            appLockEnabled = p[Keys.APP_LOCK] ?: false,
+            biometricEnabled = p[Keys.BIOMETRIC] ?: false,
+            lockTimeout = runCatching { LockTimeout.valueOf(p[Keys.LOCK_TIMEOUT] ?: "IMMEDIATE") }
                 .getOrDefault(LockTimeout.IMMEDIATE),
-            languageCode = prefs[Keys.LANGUAGE] ?: "en",
-            memoryValue = prefs[Keys.MEMORY_VALUE] ?: "0",
-            vaultConfigured = prefs[Keys.VAULT_CONFIGURED] ?: false,
-            vaultUsePinMode = prefs[Keys.VAULT_PIN_MODE] ?: false,
-            vaultWrappedDekPassword = prefs[Keys.VAULT_DEK_PWD] ?: "",
-            vaultWrappedDekRecovery = prefs[Keys.VAULT_DEK_REC] ?: "",
-            vaultWrappedDekSecurityQ = prefs[Keys.VAULT_DEK_SQ] ?: "",
-            vaultSecurityQuestion = prefs[Keys.VAULT_SQ_TEXT] ?: "",
-            vaultFailedAttempts = prefs[Keys.VAULT_FAILED] ?: 0,
-            vaultLockoutUntilMs = prefs[Keys.VAULT_LOCKOUT] ?: 0L,
-            vaultLastCurrencyUpdateMs = prefs[Keys.CURRENCY_UPDATED] ?: 0L,
-            vaultAutoDeleteAfterImport = prefs[Keys.VAULT_AUTO_DELETE] ?: false
+            languageCode = p[Keys.LANGUAGE] ?: "en",
+            memoryValue = p[Keys.MEMORY_VALUE] ?: "0",
+            vaultConfigured = p[Keys.VAULT_CONFIGURED] ?: false,
+            vaultUsePinMode = p[Keys.VAULT_PIN_MODE] ?: false,
+            vaultWrappedDekPassword = p[Keys.VAULT_DEK_PWD] ?: "",
+            vaultWrappedDekRecovery = p[Keys.VAULT_DEK_REC] ?: "",
+            vaultWrappedDekSecurityQ = p[Keys.VAULT_DEK_SQ] ?: "",
+            vaultSecurityQuestion = p[Keys.VAULT_SQ_TEXT] ?: "",
+            vaultFailedAttempts = p[Keys.VAULT_FAILED] ?: 0,
+            vaultLockoutUntilMs = p[Keys.VAULT_LOCKOUT] ?: 0L,
+            vaultLastCurrencyUpdateMs = p[Keys.CURRENCY_UPDATED] ?: 0L,
+            vaultAutoDeleteAfterImport = p[Keys.VAULT_AUTO_DELETE] ?: false,
+            adminConfigured = p[Keys.ADMIN_CONFIGURED] ?: false,
+            adminEmail = p[Keys.ADMIN_EMAIL] ?: "",
+            adminPasswordHash = p[Keys.ADMIN_PWD_HASH] ?: "",
+            adminFailedAttempts = p[Keys.ADMIN_FAILED] ?: 0,
+            adminLockoutUntilMs = p[Keys.ADMIN_LOCKOUT] ?: 0L,
+            appMeta = AppMetadataConfig(
+                developerName = p[Keys.META_DEV_NAME] ?: dMeta.developerName,
+                developerInfo = p[Keys.META_DEV_INFO] ?: dMeta.developerInfo,
+                appDescription = p[Keys.META_DESC] ?: dMeta.appDescription,
+                contactEmail = p[Keys.META_EMAIL] ?: dMeta.contactEmail,
+                officialWebsite = p[Keys.META_WEBSITE] ?: dMeta.officialWebsite,
+                copyrightText = p[Keys.META_COPYRIGHT] ?: dMeta.copyrightText,
+                supportInfo = p[Keys.META_SUPPORT] ?: dMeta.supportInfo,
+                releaseDate = p[Keys.META_RELEASE_DATE] ?: dMeta.releaseDate,
+                releaseNotes = p[Keys.META_RELEASE_NOTES] ?: dMeta.releaseNotes,
+                latestVersionName = p[Keys.META_LATEST_VER_NAME] ?: dMeta.latestVersionName,
+                latestVersionCode = p[Keys.META_LATEST_VER_CODE] ?: dMeta.latestVersionCode,
+                minSupportedVersion = p[Keys.META_MIN_VER] ?: dMeta.minSupportedVersion,
+                updateAnnouncement = p[Keys.META_UPDATE_ANN] ?: dMeta.updateAnnouncement
+            ),
+            features = FeatureFlagsConfig(
+                scientificEnabled = p[Keys.FEAT_SCI] ?: true,
+                converterEnabled = p[Keys.FEAT_CONV] ?: true,
+                toolsEnabled = p[Keys.FEAT_TOOLS] ?: true,
+                historyEnabled = p[Keys.FEAT_HIST] ?: true,
+                vaultEnabled = p[Keys.FEAT_VAULT] ?: true,
+                liquidGlassControlEnabled = p[Keys.FEAT_GLASS] ?: true,
+                themeOptionsEnabled = p[Keys.FEAT_THEME] ?: true
+            ),
+            policy = PolicyConfig(
+                policyVersion = p[Keys.POL_VER] ?: dPol.policyVersion,
+                lastUpdatedDate = p[Keys.POL_UPDATED] ?: dPol.lastUpdatedDate,
+                policyIntro = p[Keys.POL_INTRO] ?: dPol.policyIntro,
+                dataCollectedNote = p[Keys.POL_DATA] ?: dPol.dataCollectedNote,
+                termsSummary = p[Keys.POL_TERMS] ?: dPol.termsSummary,
+                acceptedVersion = p[Keys.POL_ACC_VER] ?: "",
+                acceptedAtMs = p[Keys.POL_ACC_AT] ?: 0L
+            )
         )
     }
 
@@ -160,5 +286,65 @@ class PreferencesRepository(private val context: Context) {
         it[Keys.VAULT_SQ_TEXT] = ""
         it[Keys.VAULT_FAILED] = 0
         it[Keys.VAULT_LOCKOUT] = 0L
+    }
+
+    // ---- V2 Admin & Metadata ----
+
+    suspend fun saveAdminSetup(email: String, passwordHash: String) = context.dataStore.edit {
+        it[Keys.ADMIN_CONFIGURED] = true
+        it[Keys.ADMIN_EMAIL] = email.trim()
+        it[Keys.ADMIN_PWD_HASH] = passwordHash
+        it[Keys.ADMIN_FAILED] = 0
+        it[Keys.ADMIN_LOCKOUT] = 0L
+    }
+
+    suspend fun updateAdminPasswordHash(passwordHash: String) = context.dataStore.edit {
+        it[Keys.ADMIN_PWD_HASH] = passwordHash
+        it[Keys.ADMIN_FAILED] = 0
+        it[Keys.ADMIN_LOCKOUT] = 0L
+    }
+
+    suspend fun updateAdminFailedAttempts(attempts: Int, lockoutUntilMs: Long) = context.dataStore.edit {
+        it[Keys.ADMIN_FAILED] = attempts
+        it[Keys.ADMIN_LOCKOUT] = lockoutUntilMs
+    }
+
+    suspend fun saveAppMeta(meta: AppMetadataConfig) = context.dataStore.edit {
+        it[Keys.META_DEV_NAME] = meta.developerName
+        it[Keys.META_DEV_INFO] = meta.developerInfo
+        it[Keys.META_DESC] = meta.appDescription
+        it[Keys.META_EMAIL] = meta.contactEmail
+        it[Keys.META_WEBSITE] = meta.officialWebsite
+        it[Keys.META_COPYRIGHT] = meta.copyrightText
+        it[Keys.META_SUPPORT] = meta.supportInfo
+        it[Keys.META_RELEASE_DATE] = meta.releaseDate
+        it[Keys.META_RELEASE_NOTES] = meta.releaseNotes
+        it[Keys.META_LATEST_VER_NAME] = meta.latestVersionName
+        it[Keys.META_LATEST_VER_CODE] = meta.latestVersionCode
+        it[Keys.META_MIN_VER] = meta.minSupportedVersion
+        it[Keys.META_UPDATE_ANN] = meta.updateAnnouncement
+    }
+
+    suspend fun saveFeatureFlags(flags: FeatureFlagsConfig) = context.dataStore.edit {
+        it[Keys.FEAT_SCI] = flags.scientificEnabled
+        it[Keys.FEAT_CONV] = flags.converterEnabled
+        it[Keys.FEAT_TOOLS] = flags.toolsEnabled
+        it[Keys.FEAT_HIST] = flags.historyEnabled
+        it[Keys.FEAT_VAULT] = flags.vaultEnabled
+        it[Keys.FEAT_GLASS] = flags.liquidGlassControlEnabled
+        it[Keys.FEAT_THEME] = flags.themeOptionsEnabled
+    }
+
+    suspend fun savePolicyConfig(policy: PolicyConfig) = context.dataStore.edit {
+        it[Keys.POL_VER] = policy.policyVersion
+        it[Keys.POL_UPDATED] = policy.lastUpdatedDate
+        it[Keys.POL_INTRO] = policy.policyIntro
+        it[Keys.POL_DATA] = policy.dataCollectedNote
+        it[Keys.POL_TERMS] = policy.termsSummary
+    }
+
+    suspend fun acceptPrivacyPolicy(version: String) = context.dataStore.edit {
+        it[Keys.POL_ACC_VER] = version
+        it[Keys.POL_ACC_AT] = System.currentTimeMillis()
     }
 }

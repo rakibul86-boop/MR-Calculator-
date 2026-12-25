@@ -38,4 +38,5 @@ class AppContainer(context: Context) {
     val historyRepository = HistoryRepository(database.historyDao())
     val currencyRepository = CurrencyRepository(database.currencyRateDao(), preferencesRepository)
     val vaultFileRepository = VaultFileRepository(appContext, database.vaultFileDao())
+    val adminAuditLogDao = database.adminAuditLogDao()
 }

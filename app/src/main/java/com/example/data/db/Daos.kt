@@ -69,3 +69,15 @@ interface CurrencyRateDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(rates: List<CurrencyRateEntity>)
 }
+
+@Dao
+interface AdminAuditLogDao {
+    @Query("SELECT * FROM admin_audit_logs ORDER BY timestamp DESC LIMIT 200")
+    fun getRecentLogs(): Flow<List<AdminAuditLogEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insert(log: AdminAuditLogEntity): Long
+
+    @Query("DELETE FROM admin_audit_logs")
+    suspend fun clearAll()
+}

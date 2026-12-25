@@ -44,7 +44,6 @@ import com.example.ui.components.CalcKeyButton
 import com.example.ui.components.CalcKeyType
 import com.example.ui.components.GlassBadge
 import com.example.ui.components.GlassCard
-import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.JetBrainsMono
 import com.example.ui.theme.LocalGlassStyle
 

@@ -17,6 +17,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.prefs.UserPreferences
 import com.example.ui.components.GlassBadge
 import com.example.ui.components.GlassCard
@@ -30,6 +31,12 @@ fun MoreHubScreen(
     onOpenFileManager: () -> Unit,
     onOpenHistory: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenPermissions: () -> Unit,
+    onOpenSystemInfo: () -> Unit,
+    onOpenAdmin: () -> Unit,
     onToggleLiquidGlass: (Boolean) -> Unit
 ) {
     Column(
@@ -40,49 +47,56 @@ fun MoreHubScreen(
             .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("Hub & Security", style = MaterialTheme.typography.headlineMedium)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Hub & Security", style = MaterialTheme.typography.headlineMedium)
+            GlassBadge("V${BuildConfig.VERSION_NAME}", MaterialTheme.colorScheme.secondary)
+        }
         Text(
-            "Encrypted vault, privacy-first file manager, calculation history, and preferences",
+            "Encrypted vault, file manager, history, app info, legal disclosures, and admin controls",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
         // Hero Liquid Glass quick toggle card
-        GlassCard(
-            modifier = Modifier.fillMaxWidth(),
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-        ) {
-            Row(
+        if (prefs.features.liquidGlassControlEnabled) {
+            GlassCard(
                 modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("Liquid Glass UI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                    Text(
-                        if (prefs.liquidGlassEnabled) "Translucent glass, reflections & blur active"
-                        else "Solid Material mode active (battery saver)",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("White Liquid Glass UI", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        Text(
+                            if (prefs.liquidGlassEnabled) "Translucent glass, reflections & blur active"
+                            else "Solid Material mode active (battery saver)",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    Switch(
+                        checked = prefs.liquidGlassEnabled,
+                        onCheckedChange = onToggleLiquidGlass,
+                        modifier = Modifier.testTag("hub_glass_toggle")
                     )
                 }
-                Switch(
-                    checked = prefs.liquidGlassEnabled,
-                    onCheckedChange = onToggleLiquidGlass,
-                    modifier = Modifier.testTag("hub_glass_toggle")
-                )
             }
         }
 
-        HubActionCard(
-            title = "Secure File Vault",
-            subtitle = if (prefs.vaultConfigured) "$vaultCount encrypted file(s) • AES-256-GCM" else "Hide & encrypt photos, videos, PDFs & docs",
-            badge = if (prefs.vaultConfigured) "LOCKED" else "NEW",
-            icon = Icons.Rounded.EnhancedEncryption,
-            tint = MaterialTheme.colorScheme.tertiary,
-            testTag = "hub_vault_card",
-            onClick = onOpenVault
-        )
+        if (prefs.features.vaultEnabled) {
+            HubActionCard(
+                title = "Secure File Vault",
+                subtitle = if (prefs.vaultConfigured) "$vaultCount encrypted file(s) • AES-256-GCM" else "Hide & encrypt photos, videos, PDFs & docs",
+                badge = if (prefs.vaultConfigured) "LOCKED" else "ENCRYPT",
+                icon = Icons.Rounded.EnhancedEncryption,
+                tint = MaterialTheme.colorScheme.tertiary,
+                testTag = "hub_vault_card",
+                onClick = onOpenVault
+            )
+        }
 
         HubActionCard(
             title = "File Manager",
@@ -94,15 +108,17 @@ fun MoreHubScreen(
             onClick = onOpenFileManager
         )
 
-        HubActionCard(
-            title = "Calculation History",
-            subtitle = "$historyCount saved calculation(s) • Search & favorites",
-            badge = null,
-            icon = Icons.Rounded.History,
-            tint = MaterialTheme.colorScheme.secondary,
-            testTag = "hub_history_card",
-            onClick = onOpenHistory
-        )
+        if (prefs.features.historyEnabled) {
+            HubActionCard(
+                title = "Calculation History",
+                subtitle = "$historyCount saved calculation(s) • Search & favorites",
+                badge = null,
+                icon = Icons.Rounded.History,
+                tint = MaterialTheme.colorScheme.secondary,
+                testTag = "hub_history_card",
+                onClick = onOpenHistory
+            )
+        }
 
         HubActionCard(
             title = "Settings",
@@ -112,6 +128,66 @@ fun MoreHubScreen(
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             testTag = "hub_settings_card",
             onClick = onOpenSettings
+        )
+
+        HubActionCard(
+            title = "About App",
+            subtitle = "MR Calculator v${BuildConfig.VERSION_NAME} • Updates, share & feedback",
+            badge = null,
+            icon = Icons.Rounded.Info,
+            tint = MaterialTheme.colorScheme.primary,
+            testTag = "hub_about_card",
+            onClick = onOpenAbout
+        )
+
+        HubActionCard(
+            title = "Open Source Licenses",
+            subtitle = "Verified project libraries & license notices",
+            badge = null,
+            icon = Icons.Rounded.Gavel,
+            tint = MaterialTheme.colorScheme.secondary,
+            testTag = "hub_licenses_card",
+            onClick = onOpenLicenses
+        )
+
+        HubActionCard(
+            title = "Privacy Policy & Terms",
+            subtitle = "Policy v${prefs.policy.policyVersion} • Transparent disclosures",
+            badge = null,
+            icon = Icons.Rounded.PrivacyTip,
+            tint = MaterialTheme.colorScheme.tertiary,
+            testTag = "hub_privacy_card",
+            onClick = onOpenPrivacy
+        )
+
+        HubActionCard(
+            title = "App Permissions",
+            subtitle = "Declared permissions & live status",
+            badge = null,
+            icon = Icons.Rounded.AdminPanelSettings,
+            tint = MaterialTheme.colorScheme.primary,
+            testTag = "hub_permissions_card",
+            onClick = onOpenPermissions
+        )
+
+        HubActionCard(
+            title = "System Information",
+            subtitle = "Android version, display & storage metrics",
+            badge = null,
+            icon = Icons.Rounded.PermDeviceInformation,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            testTag = "hub_sysinfo_card",
+            onClick = onOpenSystemInfo
+        )
+
+        HubActionCard(
+            title = "Admin Panel",
+            subtitle = if (prefs.adminConfigured) "Authenticated local administrator only" else "Set up local administrator account",
+            badge = "ADMIN",
+            icon = Icons.Rounded.Security,
+            tint = MaterialTheme.colorScheme.secondary,
+            testTag = "hub_admin_card",
+            onClick = onOpenAdmin
         )
         Spacer(Modifier.height(16.dp))
     }
@@ -141,7 +217,7 @@ private fun HubActionCard(
                 modifier = Modifier
                     .size(50.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(tint.copy(alpha = 0.15f))
+                    .background(tint.copy(alpha = 0.14f))
             ) {
                 Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(26.dp))
             }

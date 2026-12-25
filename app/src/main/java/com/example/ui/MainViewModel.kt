@@ -8,15 +8,20 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.AppContainer
 import com.example.data.currency.RateRefreshStatus
+import com.example.data.db.AdminAuditLogEntity
 import com.example.data.db.CalculationHistoryEntity
 import com.example.data.db.CurrencyRateEntity
 import com.example.data.db.VaultFileEntity
 import com.example.data.prefs.AngleUnit
+import com.example.data.prefs.AppMetadataConfig
+import com.example.data.prefs.FeatureFlagsConfig
 import com.example.data.prefs.LockTimeout
+import com.example.data.prefs.PolicyConfig
 import com.example.data.prefs.ThemeMode
 import com.example.data.prefs.UserPreferences
 import com.example.domain.calc.CalcResult
 import com.example.domain.calc.ExpressionEngine
+import com.example.security.AdminAuthManager
 import com.example.security.VaultCrypto
 import com.example.security.VaultImportResult
 import kotlinx.coroutines.Dispatchers
@@ -44,12 +49,22 @@ data class VaultSessionState(
     val generatedRecoveryCode: String? = null
 )
 
+data class AdminSessionState(
+    val isAuthenticated: Boolean = false,
+    val authenticatedAtMs: Long = 0L,
+    val actorEmail: String = "",
+    val isBusy: Boolean = false,
+    val statusMessage: String? = null,
+    val errorMessage: String? = null
+)
+
 class MainViewModel(application: Application) : AndroidViewModel(application) {
     val container = AppContainer(application)
     private val prefsRepo = container.preferencesRepository
     private val historyRepo = container.historyRepository
     private val currencyRepo = container.currencyRepository
     val vaultRepo = container.vaultFileRepository
+    private val auditDao = container.adminAuditLogDao
 
     private val audioManager = application.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
 
@@ -91,6 +106,15 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _vaultSession = MutableStateFlow(VaultSessionState())
     val vaultSession: StateFlow<VaultSessionState> = _vaultSession.asStateFlow()
+
+    private val _adminSession = MutableStateFlow(AdminSessionState())
+    val adminSession: StateFlow<AdminSessionState> = _adminSession.asStateFlow()
+
+    val adminLogs: StateFlow<List<AdminAuditLogEntity>> = auditDao.getRecentLogs().stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = emptyList()
+    )
 
     private val _appUnlocked = MutableStateFlow(true)
     val appUnlocked: StateFlow<Boolean> = _appUnlocked.asStateFlow()
@@ -592,6 +616,146 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun clearVaultMessages() {
         _vaultSession.update { it.copy(statusMessage = null, errorMessage = null) }
+    }
+
+    // ---- V2 Privacy Policy & Local Admin Management ----
+
+    fun acceptPrivacyPolicy() {
+        viewModelScope.launch {
+            prefsRepo.acceptPrivacyPolicy(preferences.value.policy.policyVersion)
+        }
+    }
+
+    fun claimLocalAdmin(email: String, password: String) {
+        val cleanEmail = email.trim()
+        if (cleanEmail.isBlank() || !cleanEmail.contains("@")) {
+            _adminSession.update { it.copy(errorMessage = "Enter a valid administrator email address.") }
+            return
+        }
+        if (password.length < 8) {
+            _adminSession.update { it.copy(errorMessage = "Password must be at least 8 characters.") }
+            return
+        }
+        viewModelScope.launch {
+            _adminSession.update { it.copy(isBusy = true, errorMessage = null, statusMessage = null) }
+            val hash = withContext(Dispatchers.Default) { AdminAuthManager.hashPassword(password) }
+            prefsRepo.saveAdminSetup(cleanEmail, hash)
+            logAdminEvent("ADMIN_SETUP", "Local administrator account claimed", cleanEmail)
+            _adminSession.value = AdminSessionState(
+                isAuthenticated = true,
+                authenticatedAtMs = System.currentTimeMillis(),
+                actorEmail = cleanEmail,
+                statusMessage = "Local admin account created and signed in."
+            )
+        }
+    }
+
+    fun loginAdmin(email: String, password: String) {
+        val prefs = preferences.value
+        val now = System.currentTimeMillis()
+        if (prefs.adminLockoutUntilMs > now) {
+            val secs = ((prefs.adminLockoutUntilMs - now) / 1000L).coerceAtLeast(1)
+            _adminSession.update { it.copy(errorMessage = "Rate limit active. Try again in ${secs}s.") }
+            return
+        }
+        viewModelScope.launch {
+            _adminSession.update { it.copy(isBusy = true, errorMessage = null, statusMessage = null) }
+            val emailMatch = email.trim().equals(prefs.adminEmail, ignoreCase = true)
+            val ok = withContext(Dispatchers.Default) {
+                emailMatch && AdminAuthManager.verifyPassword(password, prefs.adminPasswordHash)
+            }
+            if (ok) {
+                prefsRepo.updateAdminFailedAttempts(0, 0L)
+                logAdminEvent("LOGIN_SUCCESS", "Admin session started", prefs.adminEmail)
+                _adminSession.value = AdminSessionState(
+                    isAuthenticated = true,
+                    authenticatedAtMs = System.currentTimeMillis(),
+                    actorEmail = prefs.adminEmail,
+                    statusMessage = "Authenticated."
+                )
+            } else {
+                val failed = prefs.adminFailedAttempts + 1
+                val lockSecs = AdminAuthManager.computeLockoutSeconds(failed)
+                val lockUntil = if (lockSecs > 0L) System.currentTimeMillis() + lockSecs * 1000L else 0L
+                prefsRepo.updateAdminFailedAttempts(failed, lockUntil)
+                logAdminEvent("LOGIN_FAILED", "Failed attempt #$failed", email.trim().ifBlank { "unknown" })
+                val msg = if (lockSecs > 0L) {
+                    "Too many failed attempts. Locked for ${lockSecs}s."
+                } else {
+                    "Invalid credentials (${AdminAuthManager.MAX_FREE_ATTEMPTS - failed} attempts before cooldown)."
+                }
+                _adminSession.update { it.copy(isBusy = false, errorMessage = msg) }
+            }
+        }
+    }
+
+    fun logoutAdmin() {
+        val actor = _adminSession.value.actorEmail.ifBlank { preferences.value.adminEmail }
+        viewModelScope.launch { logAdminEvent("LOGOUT", "Admin session ended", actor) }
+        _adminSession.value = AdminSessionState()
+    }
+
+    fun checkAdminSessionExpiry() {
+        val st = _adminSession.value
+        if (st.isAuthenticated && (System.currentTimeMillis() - st.authenticatedAtMs) > AdminAuthManager.SESSION_TIMEOUT_MS) {
+            _adminSession.value = AdminSessionState(statusMessage = "Admin session expired for security.")
+        }
+    }
+
+    fun changeAdminPassword(currentPassword: String, newPassword: String, onDone: (Boolean, String) -> Unit) {
+        if (!_adminSession.value.isAuthenticated) {
+            onDone(false, "Admin authentication required")
+            return
+        }
+        if (newPassword.length < 8) {
+            onDone(false, "New password must be at least 8 characters")
+            return
+        }
+        viewModelScope.launch {
+            val prefs = preferences.value
+            val newHash = withContext(Dispatchers.Default) {
+                if (!AdminAuthManager.verifyPassword(currentPassword, prefs.adminPasswordHash)) null
+                else AdminAuthManager.hashPassword(newPassword)
+            }
+            if (newHash == null) {
+                onDone(false, "Current admin password is incorrect")
+            } else {
+                prefsRepo.updateAdminPasswordHash(newHash)
+                logAdminEvent("PASSWORD_CHANGED", "Admin password rotated", prefs.adminEmail)
+                onDone(true, "Admin password updated.")
+            }
+        }
+    }
+
+    fun updateAppMetadata(meta: AppMetadataConfig) {
+        if (!_adminSession.value.isAuthenticated) return
+        viewModelScope.launch {
+            prefsRepo.saveAppMeta(meta)
+            logAdminEvent("APP_INFO_UPDATED", "Updated app info / release metadata", _adminSession.value.actorEmail)
+            _adminSession.update { it.copy(statusMessage = "Saved App Information.") }
+        }
+    }
+
+    fun updateFeatureFlags(flags: FeatureFlagsConfig) {
+        if (!_adminSession.value.isAuthenticated) return
+        viewModelScope.launch {
+            prefsRepo.saveFeatureFlags(flags)
+            logAdminEvent("FEATURES_UPDATED", "Updated configurable feature flags", _adminSession.value.actorEmail)
+            _adminSession.update { it.copy(statusMessage = "Feature availability updated.") }
+        }
+    }
+
+    fun publishPolicy(policy: PolicyConfig) {
+        if (!_adminSession.value.isAuthenticated) return
+        viewModelScope.launch {
+            prefsRepo.savePolicyConfig(policy)
+            logAdminEvent("POLICY_PUBLISHED", "Published Privacy Policy v${policy.policyVersion}", _adminSession.value.actorEmail)
+            _adminSession.update { it.copy(statusMessage = "Published Privacy Policy v${policy.policyVersion}.") }
+        }
+    }
+
+    private suspend fun logAdminEvent(action: String, detail: String, actor: String) {
+        auditDao.insert(AdminAuditLogEntity(action = action, detail = detail, actor = actor))
     }
 
     override fun onCleared() {

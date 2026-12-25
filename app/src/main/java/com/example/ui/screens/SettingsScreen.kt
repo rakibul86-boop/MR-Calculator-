@@ -3,11 +3,9 @@ package com.example.ui.screens
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
@@ -16,16 +14,13 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import com.example.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.BuildConfig
 import com.example.data.prefs.AngleUnit
 import com.example.data.prefs.LockTimeout
 import com.example.data.prefs.ThemeMode
@@ -40,14 +35,19 @@ fun SettingsScreen(
     prefs: UserPreferences,
     onOpenHistory: () -> Unit,
     onOpenVault: () -> Unit,
+    onOpenAbout: () -> Unit,
+    onOpenLicenses: () -> Unit,
+    onOpenPrivacy: () -> Unit,
+    onOpenPermissions: () -> Unit,
+    onOpenSystemInfo: () -> Unit,
+    onOpenAdmin: () -> Unit,
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
     val context = LocalContext.current
     var showChangePwd by remember { mutableStateOf(false) }
-    var showPrivacyPolicy by remember { mutableStateOf(false) }
-    var showAbout by remember { mutableStateOf(false) }
     var showLanguage by remember { mutableStateOf(false) }
+    var noticeText by remember { mutableStateOf<String?>(null) }
 
     if (showChangePwd) {
         ChangePasswordDialog(
@@ -58,42 +58,12 @@ fun SettingsScreen(
         )
     }
 
-    if (showPrivacyPolicy) {
+    noticeText?.let { msg ->
         AlertDialog(
-            onDismissRequest = { showPrivacyPolicy = false },
-            title = { Text("Privacy Policy") },
-            text = {
-                Text(
-                    "MR Calculator processes all calculations, history, and File Vault encryption strictly on your device.\n\n" +
-                        "• No personal data or vault files are collected or uploaded.\n" +
-                        "• Internet access is used only when you request live currency exchange rates from open.er-api.com.\n" +
-                        "• File Vault uses AES-256-GCM encryption with PBKDF2-SHA256 & Android Keystore.\n" +
-                        "• File Manager uses Android Storage Access Framework (SAF) only for folders you select.",
-                    modifier = Modifier.verticalScroll(rememberScrollState())
-                )
-            },
-            confirmButton = { TextButton({ showPrivacyPolicy = false }) { Text("Close") } }
-        )
-    }
-
-    if (showAbout) {
-        AlertDialog(
-            onDismissRequest = { showAbout = false },
-            icon = {
-                Image(
-                    painter = painterResource(id = R.drawable.mr_calculator_logo_clear),
-                    contentDescription = "MR Calculator Logo",
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier
-                        .size(64.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                )
-            },
-            title = { Text("About MR Calculator") },
-            text = {
-                Text("MR Calculator v1.0\n\nAn advanced MIUI-inspired Liquid Glass calculator featuring a BigDecimal calculation engine, scientific math lab, function graph plotter, 14-category converter, 11 everyday tools, SAF file manager, and AES-256-GCM encrypted file vault.")
-            },
-            confirmButton = { TextButton({ showAbout = false }) { Text("OK") } }
+            onDismissRequest = { noticeText = null },
+            title = { Text("MR Calculator") },
+            text = { Text(msg) },
+            confirmButton = { TextButton({ noticeText = null }) { Text("OK") } }
         )
     }
 
@@ -140,25 +110,31 @@ fun SettingsScreen(
             Text("Settings", style = MaterialTheme.typography.headlineMedium)
         }
 
-        // Appearance & Liquid Glass
-        GlassCard(modifier = Modifier.fillMaxWidth()) {
-            SectionHeader("Appearance", Icons.Rounded.Palette)
-            Spacer(Modifier.height(10.dp))
-            Text("Theme", style = MaterialTheme.typography.labelLarge)
-            Spacer(Modifier.height(6.dp))
-            GlassPillTabs(
-                items = listOf("System", "Light", "Dark"),
-                selectedIndex = prefs.themeMode.ordinal,
-                onSelect = { viewModel.setThemeMode(ThemeMode.entries[it]) }
-            )
-            Spacer(Modifier.height(12.dp))
-            ToggleRow(
-                title = "Liquid Glass Mode",
-                subtitle = "Translucent surfaces, reflections & blur",
-                checked = prefs.liquidGlassEnabled,
-                testTag = "toggle_liquid_glass",
-                onCheckedChange = { viewModel.setLiquidGlass(it) }
-            )
+        // Appearance & White Liquid Glass
+        if (prefs.features.themeOptionsEnabled || prefs.features.liquidGlassControlEnabled) {
+            GlassCard(modifier = Modifier.fillMaxWidth()) {
+                SectionHeader("Appearance", Icons.Rounded.Palette)
+                if (prefs.features.themeOptionsEnabled) {
+                    Spacer(Modifier.height(10.dp))
+                    Text("Theme", style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.height(6.dp))
+                    GlassPillTabs(
+                        items = listOf("System", "Light", "Dark"),
+                        selectedIndex = prefs.themeMode.ordinal,
+                        onSelect = { viewModel.setThemeMode(ThemeMode.entries[it]) }
+                    )
+                }
+                if (prefs.features.liquidGlassControlEnabled) {
+                    Spacer(Modifier.height(12.dp))
+                    ToggleRow(
+                        title = "Liquid Glass Mode",
+                        subtitle = "Soft white frosted surfaces, reflections & blur",
+                        checked = prefs.liquidGlassEnabled,
+                        testTag = "toggle_liquid_glass",
+                        onCheckedChange = { viewModel.setLiquidGlass(it) }
+                    )
+                }
+            }
         }
 
         // Calculator & Precision
@@ -190,20 +166,24 @@ fun SettingsScreen(
                 selectedIndex = prefs.angleUnit.ordinal,
                 onSelect = { viewModel.setAngleUnit(AngleUnit.entries[it]) }
             )
-            Spacer(Modifier.height(8.dp))
-            NavRow("Calculation History", "Search, export & clear saved items", Icons.Rounded.History, onOpenHistory)
+            if (prefs.features.historyEnabled) {
+                Spacer(Modifier.height(8.dp))
+                NavRow("Calculation History", "Search, favorite & clear saved items", Icons.Rounded.History, onOpenHistory)
+            }
         }
 
         // Security & File Vault
         GlassCard(modifier = Modifier.fillMaxWidth()) {
             SectionHeader("Vault & Security", Icons.Rounded.Shield)
             Spacer(Modifier.height(8.dp))
-            NavRow(
-                title = if (prefs.vaultConfigured) "Open File Vault" else "Set Up File Vault",
-                subtitle = "AES-256-GCM encrypted local storage",
-                icon = Icons.Rounded.Lock,
-                onClick = onOpenVault
-            )
+            if (prefs.features.vaultEnabled) {
+                NavRow(
+                    title = if (prefs.vaultConfigured) "Open File Vault" else "Set Up File Vault",
+                    subtitle = "AES-256-GCM encrypted local storage",
+                    icon = Icons.Rounded.Lock,
+                    onClick = onOpenVault
+                )
+            }
             if (prefs.vaultConfigured) {
                 NavRow("Change Vault Password", "Re-wraps encryption key safely", Icons.Rounded.Password) {
                     showChangePwd = true
@@ -231,18 +211,27 @@ fun SettingsScreen(
                     }
                 }
             }
+            NavRow("App Permissions", "Declared permissions & live status", Icons.Rounded.AdminPanelSettings, onOpenPermissions)
         }
 
-        // General & Legal
+        // Information, Legal & Support
         GlassCard(modifier = Modifier.fillMaxWidth()) {
-            SectionHeader("General", Icons.Rounded.Info)
+            SectionHeader("App Information & Legal", Icons.Rounded.Info)
             Spacer(Modifier.height(6.dp))
+            NavRow("About App", "v${BuildConfig.VERSION_NAME} (Build ${BuildConfig.VERSION_CODE}) • Details & updates", Icons.Rounded.Info, onOpenAbout)
+            NavRow("Open Source Licenses", "Verified libraries & full texts", Icons.Rounded.Gavel, onOpenLicenses)
+            NavRow("Privacy Policy & Terms", "Policy v${prefs.policy.policyVersion} • Local-first", Icons.Rounded.PrivacyTip, onOpenPrivacy)
+            NavRow("System Information", "Android version, display & storage", Icons.Rounded.PermDeviceInformation, onOpenSystemInfo)
             NavRow("Language", "Current: ${prefs.languageCode.uppercase()}", Icons.Rounded.Language) { showLanguage = true }
-            NavRow("Privacy Policy", "Local-first & zero hidden uploads", Icons.Rounded.PrivacyTip) { showPrivacyPolicy = true }
-            NavRow("About MR Calculator", "Version 1.0", Icons.Rounded.Info) { showAbout = true }
+            NavRow("Admin Panel", "Authenticated local administrator only", Icons.Rounded.Security, onOpenAdmin)
+            NavRow("Rate App", "Leave a review on the store", Icons.Rounded.StarRate) {
+                runCatching {
+                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=${context.packageName}")))
+                }.onFailure { noticeText = "Store listing is not available on this device." }
+            }
             NavRow("Send Feedback", "Share suggestions via email", Icons.Rounded.Feedback) {
                 runCatching {
-                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:?subject=MR%20Calculator%20Feedback"))
+                    val intent = Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:${prefs.appMeta.contactEmail}?subject=MR%20Calculator%20v${BuildConfig.VERSION_NAME}%20Feedback"))
                     context.startActivity(intent)
                 }
             }

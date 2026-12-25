@@ -50,6 +50,12 @@ object Routes {
     const val FILES = "files"
     const val HISTORY = "history"
     const val SETTINGS = "settings"
+    const val ABOUT = "about"
+    const val LICENSES = "licenses"
+    const val PRIVACY = "privacy"
+    const val PERMISSIONS = "permissions"
+    const val SYSINFO = "sysinfo"
+    const val ADMIN = "admin"
 }
 
 private data class NavTab(
@@ -183,6 +189,19 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
     val vaultSession by viewModel.vaultSession.collectAsStateWithLifecycle()
     val cachedRates by viewModel.cachedRates.collectAsStateWithLifecycle()
     val rateStatus by viewModel.rateStatus.collectAsStateWithLifecycle()
+    val adminSession by viewModel.adminSession.collectAsStateWithLifecycle()
+    val adminLogs by viewModel.adminLogs.collectAsStateWithLifecycle()
+
+    val visibleTabs = remember(prefs.features) {
+        primaryTabs.filter { tab ->
+            when (tab.route) {
+                Routes.SCI -> prefs.features.scientificEnabled
+                Routes.CONVERT -> prefs.features.converterEnabled
+                Routes.TOOLS -> prefs.features.toolsEnabled
+                else -> true
+            }
+        }
+    }
 
     fun navigateTopTab(route: String) {
         navController.navigate(route) {
@@ -210,7 +229,7 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                             containerColor = Color.Transparent,
                             windowInsets = WindowInsets.navigationBars
                         ) {
-                            primaryTabs.forEach { tab ->
+                            visibleTabs.forEach { tab ->
                                 val selected = currentRoute == tab.route
                                 NavigationBarItem(
                                     selected = selected,
@@ -238,7 +257,7 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                 if (useRail && showBottomBar) {
                     NavigationRail(containerColor = glass.navBarFill) {
                         Spacer(Modifier.height(12.dp))
-                        primaryTabs.forEach { tab ->
+                        visibleTabs.forEach { tab ->
                             val selected = currentRoute == tab.route
                             NavigationRailItem(
                                 selected = selected,
@@ -322,6 +341,12 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                                 onOpenFileManager = { navController.navigate(Routes.FILES) },
                                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
                                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                                onOpenLicenses = { navController.navigate(Routes.LICENSES) },
+                                onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                                onOpenPermissions = { navController.navigate(Routes.PERMISSIONS) },
+                                onOpenSystemInfo = { navController.navigate(Routes.SYSINFO) },
+                                onOpenAdmin = { navController.navigate(Routes.ADMIN) },
                                 onToggleLiquidGlass = { viewModel.setLiquidGlass(it) }
                             )
                         }
@@ -356,6 +381,49 @@ private fun MrCalculatorApp(viewModel: MainViewModel) {
                                 prefs = prefs,
                                 onOpenHistory = { navController.navigate(Routes.HISTORY) },
                                 onOpenVault = { navController.navigate(Routes.VAULT) },
+                                onOpenAbout = { navController.navigate(Routes.ABOUT) },
+                                onOpenLicenses = { navController.navigate(Routes.LICENSES) },
+                                onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                                onOpenPermissions = { navController.navigate(Routes.PERMISSIONS) },
+                                onOpenSystemInfo = { navController.navigate(Routes.SYSINFO) },
+                                onOpenAdmin = { navController.navigate(Routes.ADMIN) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable(Routes.ABOUT) {
+                            AboutAppScreen(
+                                prefs = prefs,
+                                onOpenLicenses = { navController.navigate(Routes.LICENSES) },
+                                onOpenPrivacy = { navController.navigate(Routes.PRIVACY) },
+                                onOpenPermissions = { navController.navigate(Routes.PERMISSIONS) },
+                                onOpenSystemInfo = { navController.navigate(Routes.SYSINFO) },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable(Routes.LICENSES) {
+                            OpenSourceLicensesScreen(onBack = { navController.popBackStack() })
+                        }
+                        composable(Routes.PRIVACY) {
+                            PrivacyPolicyScreen(
+                                prefs = prefs,
+                                onAcceptPolicy = { viewModel.acceptPrivacyPolicy() },
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                        composable(Routes.PERMISSIONS) {
+                            AppPermissionsScreen(onBack = { navController.popBackStack() })
+                        }
+                        composable(Routes.SYSINFO) {
+                            SystemInfoScreen(onBack = { navController.popBackStack() })
+                        }
+                        composable(Routes.ADMIN) {
+                            AdminPanelScreen(
+                                viewModel = viewModel,
+                                prefs = prefs,
+                                session = adminSession,
+                                logs = adminLogs,
+                                historyCount = history.size,
+                                vaultCount = vaultFiles.size,
                                 onBack = { navController.popBackStack() }
                             )
                         }

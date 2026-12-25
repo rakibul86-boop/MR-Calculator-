@@ -2,43 +2,41 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Primary Electric Sapphire / Cobalt Accent
-val SapphireLight = Color(0xFF1A6BFF)
-val SapphireDark = Color(0xFF4C9AFF)
-val CyanAccent = Color(0xFF00B4D8)
+// V2 Premium White Liquid Glass Palette
+val BrandBlueLight = Color(0xFF398BFF)
+val BrandBlueDark = Color(0xFF5FA3FF)
+val BrandVioletLight = Color(0xFF8065E8)
+val BrandVioletDark = Color(0xFF9F89F5)
 
-// MIUI-Inspired Operator Solar Amber
-val SolarAmberLight = Color(0xFFEA580C)
-val SolarAmberDark = Color(0xFFFF9238)
-
-// Secure Vault Emerald-Teal
-val VaultEmeraldLight = Color(0xFF059669)
-val VaultEmeraldDark = Color(0xFF34D399)
-
-// Destructive / Error Coral
-val CoralErrorLight = Color(0xFFDC2626)
+// Semantic Accents
+val SoftSuccessLight = Color(0xFF16A36E)
+val SoftSuccessDark = Color(0xFF34D399)
+val SoftWarningLight = Color(0xFFEA8A24)
+val SoftWarningDark = Color(0xFFFBBF58)
+val CoralErrorLight = Color(0xFFDC3E45)
 val CoralErrorDark = Color(0xFFF87171)
 
-// Light Mode Surfaces
-val LightBgTop = Color(0xFFEAF1FA)
-val LightBgBottom = Color(0xFFDDE7F4)
+// Light Mode — Soft White Liquid Glass
+val LightBgTop = Color(0xFFF7F8FC)
+val LightBgBottom = Color(0xFFEEF1F7)
 val LightSurfaceSolid = Color(0xFFFFFFFF)
-val LightSurfaceVariantSolid = Color(0xFFF1F5FA)
-val LightSurfaceGlass = Color(0xB3FFFFFF) // ~70% white frosted glass
-val LightKeyGlass = Color(0xC2FFFFFF)
+val LightSurfaceVariantSolid = Color(0xFFEEF1F7)
+val LightSurfaceGlass = Color(0xD6FFFFFF) // Crisp translucent white frosted glass
+val LightKeyGlass = Color(0xEBFFFFFF)
 val LightBorderGlass = Color(0xE6FFFFFF)
-val LightTextPrimary = Color(0xFF0F172A)
-val LightTextSecondary = Color(0xFF526074)
-val LightOutline = Color(0xFFD0DCEB)
+val LightBorderSubtle = Color(0xFFDCE2EE)
+val LightTextPrimary = Color(0xFF111A2E) // Dark navy
+val LightTextSecondary = Color(0xFF55627A)
+val LightOutline = Color(0xFFD4DCEB)
 
-// Dark Mode Surfaces
-val DarkBgTop = Color(0xFF070C17)
-val DarkBgBottom = Color(0xFF0F172A)
-val DarkSurfaceSolid = Color(0xFF131C2E)
-val DarkSurfaceVariantSolid = Color(0xFF1B2740)
-val DarkSurfaceGlass = Color(0x94162036) // ~58% translucent navy glass
-val DarkKeyGlass = Color(0x8C1E2C47)
-val DarkBorderGlass = Color(0x2EFFFFFF)
-val DarkTextPrimary = Color(0xFFF4F7FC)
-val DarkTextSecondary = Color(0xFF94A3B8)
-val DarkOutline = Color(0xFF263550)
+// Dark Mode — Balanced Slate-Navy Liquid Glass (brighter & softer than harsh black)
+val DarkBgTop = Color(0xFF121826)
+val DarkBgBottom = Color(0xFF1A2236)
+val DarkSurfaceSolid = Color(0xFF1E273D)
+val DarkSurfaceVariantSolid = Color(0xFF26324E)
+val DarkSurfaceGlass = Color(0xA81F2A42)
+val DarkKeyGlass = Color(0xA3273554)
+val DarkBorderGlass = Color(0x36FFFFFF)
+val DarkTextPrimary = Color(0xFFF2F5FB)
+val DarkTextSecondary = Color(0xFFA3B1C9)
+val DarkOutline = Color(0xFF334263)

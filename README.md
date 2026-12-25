@@ -1,26 +1,27 @@
-# MR Calculator
+# MR Calculator V2 — Premium Edition
 
-**MR Calculator** is an advanced, offline-capable Android calculator application built with **Kotlin**, **Jetpack Compose**, **Material 3**, **Room**, **DataStore**, and **Android Keystore + AES-256-GCM** encryption.
+**MR Calculator** (v2.0, versionCode 2) is an advanced, offline-first Android calculator built with **Kotlin**, **Jetpack Compose**, **Material 3**, **Room (v2 with non-destructive migration)**, **DataStore**, and **Android Keystore + AES-256-GCM** encryption.
 
-## Key Features
-1. **Normal Calculator**: Exact `BigDecimal` recursive-descent expression parser (no floating-point errors like `0.1+0.2`), editable expression field, live preview, parentheses, percentage, copy/paste, memory (`MC`, `MR`, `M+`, `M-`), continuous calculations, haptic/sound toggles.
-2. **Scientific Calculator & Math Lab**: Full trig/inverse/hyperbolic functions (DEG/RAD), roots, logs, factorials, `nPr`/`nCr`, fractions, complex numbers, 2×2 matrices, 3D vectors, statistics, linear/quadratic/cubic equation solvers, numerical derivative & Simpson's rule integral, and an interactive **Function Graph Plotter**.
-3. **14-Category Unit & Live Currency Converter**: Length, Weight, Temperature, Area, Volume, Speed, Time, Pressure, Energy, Power, Data Storage, Angle, Frequency, plus Currency (`open.er-api.com` with Room caching and honest Live vs. Cached/Offline status).
-4. **11 MIUI-Inspired Special Calculators**: BMI, Age, Date Difference, Discount, GST/Tax, Percentage, Loan, EMI, Investment/SIP, Split Bill, and Numeral System (DEC/BIN/OCT/HEX).
-5. **Secure File Vault**: Genuine two-tier **AES-256-GCM** envelope encryption with **PBKDF2WithHmacSHA256** (120,000 iterations), Android Keystore sealing, SHA-256 integrity verification before optional source removal, 24-character Recovery Code & optional Security Question recovery (never bypasses encryption!), cooldown lockout protection, optional Biometric prompt, auto-lock on backgrounding, and private in-app viewers for photos, videos, audio, PDFs, and text documents.
-6. **Privacy-First File Manager**: Powered by Android **Storage Access Framework (SAF)** — browse folders/Downloads, search, sort (Name/Date/Size), Grid/List views, info, copy, rename, share, and delete with confirmation.
-7. **Calculation History**: Persisted locally via Room with search, date grouping, favorites, copy, reuse, and delete.
-8. **Liquid Glass UI & Themes**: Instant System / Light / Dark switching and a dedicated **Liquid Glass Mode ON/OFF** toggle.
+## What's New in V2.0
+- **White Liquid Glass UI**: Soft white (`#F7F8FC`) & light grey (`#EEF1F7`) backdrop, translucent frosted white cards, blue (`#398BFF`) & violet (`#8065E8`) accents, dark navy text, subtle shadows, and balanced Dark/System themes with an instant Liquid Glass ON/OFF toggle.
+- **About App Page**: Live `PackageInfo` version name/code/package retrieval, Android compatibility, honest update check, Share, Rate, Feedback, and Report a Problem.
+- **Open Source Licenses**: Searchable, verified list of dependencies configured in `gradle/libs.versions.toml` with expandable license notices.
+- **Privacy Policy & Terms**: Accurate local-first disclosures, version tracking, Terms dialog, and persisted Accept/Continue status.
+- **App Permissions**: Lists only the permissions actually requested in `AndroidManifest.xml`, live grant status, zero-permission SAF/Photo Picker notice, and Android App Settings shortcut.
+- **System Information**: Privacy-safe device, screen resolution/density, app build, and available storage metrics (zero restricted identifiers).
+- **Local Admin Panel**: First-run owner claim using salted `PBKDF2WithHmacSHA256` hashing (no hardcoded passwords or backdoors), rate-limit backoff, 15-minute session expiry, Room audit log (`admin_audit_logs`), editable App Info/Updates/Policy metadata, and configurable feature flags. Clearly documented as **local-only** (no remote backend server attached).
 
-## Security Architecture
-- Every vault file is encrypted with a fresh 12-byte random IV under a random 256-bit DEK using `AES/GCM/NoPadding`.
-- Plaintext vault passwords/PINs are never stored.
-- If a user forgets their password, the Recovery Code or Security Question answer genuinely unwraps the DEK and re-wraps it under the new password while preserving all encrypted files.
-- Encrypted files reside in private internal storage (`filesDir/vault_encrypted/`) and are excluded from OS cloud backup and device transfer.
-- Temporary preview files for video/audio/PDF playback are securely zero-wiped and deleted on close and vault lock.
+## Core Features Preserved
+1. Normal Calculator (`BigDecimal` exact engine, history, memory, editable expression, haptics/sound)
+2. Scientific Calculator, 8-module Math Lab & Function Graph Plotter
+3. 14-Category Unit & Offline-Cached Live Currency Converter (`open.er-api.com`)
+4. 11 MIUI-Inspired Special Calculators
+5. Secure File Vault (AES-256-GCM, PBKDF2-SHA256, Keystore envelope, recovery code, biometric prompt, private viewers)
+6. Privacy-First SAF File Manager
+7. Calculation History (Room)
+8. Settings V2 & Navigation across all 14 screens
 
-## Build & Test Instructions
-- Open the project root in **Android Studio** (or build via CLI).
-- Compile Debug APK: `./gradlew :app:assembleDebug`
+## Build & GitHub Actions
+- Build Debug APK: `./gradlew :app:assembleDebug`
 - Run Unit Tests: `./gradlew :app:testDebugUnitTest`
-- Release APK: configure signing credentials via environment variables (`KEYSTORE_PATH`, `STORE_PASSWORD`, `KEY_PASSWORD`) and run `./gradlew :app:assembleRelease`.
+- CI Workflow: `.github/workflows/android-debug.yml` restores `debug.keystore` from `debug.keystore.base64` (or falls back to `keytool`) on JDK 21, runs `:app:assembleDebug`, and uploads `app/build/outputs/apk/debug/*.apk`.

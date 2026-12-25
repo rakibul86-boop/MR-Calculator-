@@ -32,3 +32,12 @@ data class CurrencyRateEntity(
     val rateFromUsd: Double,
     val updatedAt: Long
 )
+
+@Entity(tableName = "admin_audit_logs")
+data class AdminAuditLogEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val action: String,
+    val detail: String,
+    val actor: String,
+    val timestamp: Long = System.currentTimeMillis()
+)

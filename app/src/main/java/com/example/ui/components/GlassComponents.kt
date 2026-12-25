@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -38,7 +39,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.ui.theme.CyanAccent
 import com.example.ui.theme.LocalGlassStyle
 
 /**
@@ -141,14 +141,28 @@ fun GlassCard(
         Modifier
     }
 
+    val shadowMod = if (glass.liquidGlassEnabled && !glass.isDark) {
+        Modifier.shadow(
+            elevation = 6.dp,
+            shape = shape,
+            ambientColor = glass.shadowColor,
+            spotColor = glass.shadowColor
+        )
+    } else if (!glass.isDark) {
+        Modifier.shadow(elevation = 2.dp, shape = shape, ambientColor = glass.shadowColor, spotColor = glass.shadowColor)
+    } else {
+        Modifier
+    }
+
     Column(
         modifier = modifier
+            .then(shadowMod)
             .clip(shape)
             .background(
                 if (glass.liquidGlassEnabled) {
                     Brush.verticalGradient(
                         listOf(
-                            fill.copy(alpha = (fill.alpha + 0.08f).coerceAtMost(0.95f)),
+                            fill.copy(alpha = (fill.alpha + 0.10f).coerceAtMost(0.96f)),
                             fill
                         )
                     )
@@ -167,7 +181,7 @@ enum class CalcKeyType { NUMBER, OPERATOR, FUNCTION, EQUALS, CLEAR }
 
 /**
  * Responsive calculator keypad button with spring press scale, optional haptics,
- * ripple indication, and Liquid Glass reflection styling.
+ * ripple indication, and White Liquid Glass reflection styling.
  */
 @Composable
 fun CalcKeyButton(
@@ -193,7 +207,7 @@ fun CalcKeyButton(
 
     val bgBrush = when (keyType) {
         CalcKeyType.EQUALS -> Brush.linearGradient(
-            colors = listOf(MaterialTheme.colorScheme.primary, CyanAccent)
+            colors = listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.secondary)
         )
         CalcKeyType.OPERATOR -> Brush.verticalGradient(
             listOf(glass.keyOperatorFill, glass.keyOperatorFill)
@@ -203,8 +217,8 @@ fun CalcKeyButton(
         )
         CalcKeyType.CLEAR -> Brush.verticalGradient(
             listOf(
-                MaterialTheme.colorScheme.error.copy(alpha = if (glass.liquidGlassEnabled) 0.16f else 0.12f),
-                MaterialTheme.colorScheme.error.copy(alpha = if (glass.liquidGlassEnabled) 0.12f else 0.10f)
+                MaterialTheme.colorScheme.error.copy(alpha = if (glass.liquidGlassEnabled) 0.14f else 0.12f),
+                MaterialTheme.colorScheme.error.copy(alpha = if (glass.liquidGlassEnabled) 0.10f else 0.09f)
             )
         )
         CalcKeyType.NUMBER -> Brush.verticalGradient(
